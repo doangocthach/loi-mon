@@ -95,8 +95,10 @@ Admin (cookie from `/admin`, or `Authorization: Bearer <ADMIN_KEY>`)
 
 ## Notes
 
-- All sample data is fictional. Peak coordinates in the seed are approximate; summit
-  detection uses a 150 m radius, so check them against a precise source before launch.
+- Providers, prices, posts and users are fictional. Peak coordinates are real summits
+  (sources in `prisma/seed.ts`), because summit detection uses a 150 m radius. Ngũ Chỉ Sơn
+  is placed from terrain data only and Lảo Thẩn from one source: confirm both with real
+  GPS tracks before launch.
 - There is no login: every visitor acts as the same seeded demo user, and `/admin` is one
   shared password. Swap `getCurrentUser()` for real sessions before opening it up.
 - Uploaded files get unguessable but public URLs, including photos on private posts.

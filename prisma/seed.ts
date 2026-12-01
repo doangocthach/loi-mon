@@ -1,7 +1,7 @@
 // Sample data for local development. Wipes all tables first.
 // Run with the app's own Prisma client (src/lib/db.ts) so the achievement engine can run at the end.
 // Providers, licence numbers, prices and posts are fictional; photos are Unsplash samples.
-// Peak coordinates are approximate: verify them before summit detection goes live.
+// Peak coordinates are real summits (checked 2026-12, see the comment above PEAKS).
 import "dotenv/config";
 import { db } from "../src/lib/db";
 import { depositFor } from "../src/lib/pricing";
@@ -91,15 +91,24 @@ type PeakSeed = {
   presold: number[];
 };
 
+// Summit coordinates matter: a track counts as reaching the summit within 150 m of them.
+// Sources (checked against SRTM/ASTER elevation around each point):
+// - OpenStreetMap natural=peak nodes: ta-lien-son 10767551657, samu 11336022692 (Phu Chiêm Ban),
+//   ky-quan-san 4643533611, ta-xua 10290384601 (Phu Sa Phìn), nhiu-co-san 8101025699,
+//   lung-cung 4642545219.
+// - lao-than: kamesteps.com trekking guide; an unnamed OSM peak (4643534182) is 67 m away.
+// - ngu-chi-son: highest terrain on the Sa Pa / Tam Đường ridge (SRTM 2,811 m). The OSM node
+//   named Ngũ Chỉ Sơn (11621998449) sits on ground ~2,580 m high, so it was not used.
+//   Confirm with a real GPS track before relying on it.
 const PEAKS: PeakSeed[] = [
-  { slug: "lao-than", name: "Lảo Thẩn", region: "Y Tý", lat: 22.6339, lng: 103.6197, altitude: 2860, start: 2100, days: 2, distanceKm: 16, difficulty: 1, price: 2350000, provider: 0, seed: 3, presold: [6, 3, 0], blurb: "Đường dễ nhất trong các đỉnh trên 2.800 m, hợp với người leo lần đầu. Mùa khô hay có biển mây lúc bình minh." },
-  { slug: "ta-lien-son", name: "Tả Liên Sơn", region: "Tam Đường", lat: 22.3412, lng: 103.5806, altitude: 2996, start: 1700, days: 2, distanceKm: 22, difficulty: 2, price: 2850000, provider: 1, seed: 7, presold: [8, 2, 0], blurb: "Gần như cả tuyến đi trong rừng nguyên sinh phủ rêu. Ít khi có biển mây ở đỉnh, đổi lại rừng rất đẹp." },
-  { slug: "samu", name: "Samu", region: "Bắc Yên", lat: 21.3725, lng: 104.4031, altitude: 2756, start: 1500, days: 3, distanceKm: 30, difficulty: 3, price: 3600000, provider: 2, seed: 12, presold: [9, 4], blurb: "Tuyến dài, nhiều đoạn rừng rêu và bãi đá. Cần thể lực tốt và đã từng leo ít nhất hai đỉnh." },
-  { slug: "ky-quan-san", name: "Ky Quan San", region: "Bát Xát", lat: 22.5519, lng: 103.6239, altitude: 3046, start: 1900, days: 3, distanceKm: 30, difficulty: 3, price: 3450000, provider: 0, seed: 21, presold: [12, 7, 0], blurb: "Sống lưng núi dài và thoáng, đón bình minh ở Núi Muối. Ngày lên đỉnh đi khoảng mười tiếng." },
-  { slug: "ta-xua", name: "Tà Xùa", region: "Trạm Tấu", lat: 21.339, lng: 104.4594, altitude: 2865, start: 1400, days: 3, distanceKm: 26, difficulty: 2, price: 2950000, provider: 3, seed: 30, presold: [5, 0], blurb: "Đi qua đồi cỏ cháy, rừng trúc và mỏm đầu rùa. Leo cao tổng cộng nhiều nên chia ba ngày." },
-  { slug: "nhiu-co-san", name: "Nhìu Cồ San", region: "Bát Xát", lat: 22.5866, lng: 103.6649, altitude: 2965, start: 1900, days: 2, distanceKm: 24, difficulty: 2, price: 2750000, provider: 1, seed: 41, presold: [4, 0], blurb: "Có đoạn đường đá cổ và thác Rồng. Tháng mười hai đến tháng hai có thể gặp băng tuyết." },
-  { slug: "ngu-chi-son", name: "Ngũ Chỉ Sơn", region: "Sa Pa", lat: 22.3962, lng: 103.7906, altitude: 2858, start: 2000, days: 2, distanceKm: 14, difficulty: 3, price: 3200000, provider: 2, seed: 52, presold: [8, 6], blurb: "Ngắn nhưng dốc, nhiều đoạn bám thang gỗ và dây. Không hợp với người sợ độ cao." },
-  { slug: "lung-cung", name: "Lùng Cúng", region: "Mù Cang Chải", lat: 21.6936, lng: 104.0397, altitude: 2913, start: 1600, days: 2, distanceKm: 22, difficulty: 2, price: 2900000, provider: 3, seed: 63, presold: [3, 0], blurb: "Rừng táo mèo, đồi cỏ và đỉnh rộng nhìn bốn phía. Đường mòn rõ, ít đoạn khó." },
+  { slug: "lao-than", name: "Lảo Thẩn", region: "Y Tý", lat: 22.61042, lng: 103.68654, altitude: 2860, start: 2100, days: 2, distanceKm: 16, difficulty: 1, price: 2350000, provider: 0, seed: 3, presold: [6, 3, 0], blurb: "Đường dễ nhất trong các đỉnh trên 2.800 m, hợp với người leo lần đầu. Mùa khô hay có biển mây lúc bình minh." },
+  { slug: "ta-lien-son", name: "Tả Liên Sơn", region: "Tam Đường", lat: 22.46323, lng: 103.55611, altitude: 2996, start: 1700, days: 2, distanceKm: 22, difficulty: 2, price: 2850000, provider: 1, seed: 7, presold: [8, 2, 0], blurb: "Gần như cả tuyến đi trong rừng nguyên sinh phủ rêu. Ít khi có biển mây ở đỉnh, đổi lại rừng rất đẹp." },
+  { slug: "samu", name: "Samu", region: "Bắc Yên", lat: 21.35447, lng: 104.42998, altitude: 2765, start: 1500, days: 3, distanceKm: 30, difficulty: 3, price: 3600000, provider: 2, seed: 12, presold: [9, 4], blurb: "Tuyến dài, nhiều đoạn rừng rêu và bãi đá. Cần thể lực tốt và đã từng leo ít nhất hai đỉnh." },
+  { slug: "ky-quan-san", name: "Ky Quan San", region: "Bát Xát", lat: 22.50714, lng: 103.58768, altitude: 3046, start: 1900, days: 3, distanceKm: 30, difficulty: 3, price: 3450000, provider: 0, seed: 21, presold: [12, 7, 0], blurb: "Sống lưng núi dài và thoáng, đón bình minh ở Núi Muối. Ngày lên đỉnh đi khoảng mười tiếng." },
+  { slug: "ta-xua", name: "Tà Xùa", region: "Trạm Tấu", lat: 21.4089, lng: 104.32555, altitude: 2865, start: 1400, days: 3, distanceKm: 26, difficulty: 2, price: 2950000, provider: 3, seed: 30, presold: [5, 0], blurb: "Đi qua đồi cỏ cháy, rừng trúc và mỏm đầu rùa. Leo cao tổng cộng nhiều nên chia ba ngày." },
+  { slug: "nhiu-co-san", name: "Nhìu Cồ San", region: "Bát Xát", lat: 22.58402, lng: 103.58326, altitude: 2965, start: 1900, days: 2, distanceKm: 24, difficulty: 2, price: 2750000, provider: 1, seed: 41, presold: [4, 0], blurb: "Có đoạn đường đá cổ và thác Rồng. Tháng mười hai đến tháng hai có thể gặp băng tuyết." },
+  { slug: "ngu-chi-son", name: "Ngũ Chỉ Sơn", region: "Sa Pa", lat: 22.3993, lng: 103.7546, altitude: 2858, start: 2000, days: 2, distanceKm: 14, difficulty: 3, price: 3200000, provider: 2, seed: 52, presold: [8, 6], blurb: "Ngắn nhưng dốc, nhiều đoạn bám thang gỗ và dây. Không hợp với người sợ độ cao." },
+  { slug: "lung-cung", name: "Lùng Cúng", region: "Mù Cang Chải", lat: 21.9025, lng: 104.23087, altitude: 2913, start: 1600, days: 2, distanceKm: 22, difficulty: 2, price: 2900000, provider: 3, seed: 63, presold: [3, 0], blurb: "Rừng táo mèo, đồi cỏ và đỉnh rộng nhìn bốn phía. Đường mòn rõ, ít đoạn khó." },
 ];
 
 
