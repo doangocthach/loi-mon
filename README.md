@@ -32,13 +32,14 @@ for `ADMIN_KEY`.
 
 - `vercel-build` runs `prisma migrate deploy` before `next build`.
 - Environment variables:
-  - `DATABASE_URL`, or the Neon integration's `DATABASE_URL_POOLED` (app) and
-    `DATABASE_URL_UNPOOLED` (migrations)
+  - `DATABASE_URL`; optionally `DATABASE_URL_POOLED` (app queries) and
+    `DATABASE_URL_UNPOOLED` (migrations) when the provider has a pooler
   - `ADMIN_KEY`: a long random string; admin pages stay locked without it
   - `BLOB_READ_WRITE_TOKEN`: create a Blob store under Storage and connect it to the
     project. Uploads fail in production without it.
-- The hosted database starts empty. Seed it once from your machine:
-  `DATABASE_URL=<direct url> npm run db:seed` (this wipes it first).
+- The hosted database starts empty. Seed it once from your machine with the same direct
+  (non-pooled) `postgres://` URL migrations use, i.e. `DATABASE_URL_UNPOOLED` if set,
+  else `DATABASE_URL`: `DATABASE_URL=<that url> npm run db:seed` (this wipes it first).
 
 ## Structure
 
