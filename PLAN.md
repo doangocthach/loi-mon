@@ -6,7 +6,7 @@
 - [x] 3. Booking flow, my bookings, admin confirm
 - [x] 4. Posts with photos and GPX upload, feed, map
 - [x] 5. Achievement engine and profile page
-- [ ] 6. Responsive pass, empty and error states, basic tests for booking and achievement rules
+- [x] 6. Responsive pass, empty and error states, basic tests for booking and achievement rules
 
 Decisions made during 1–2:
 - Prisma 7 with `prisma-client` generator and the `pg` driver adapter; config in `prisma.config.ts`.
@@ -14,7 +14,31 @@ Decisions made during 1–2:
 - Tour-specific fields (days, difficulty, itinerary, elevation profile) live in `Listing.attributes`,
   validated by `parseTourAttributes` in `src/lib/types.ts`.
 - Listings have photos (`ListingPhoto`, order 0 is the cover); post photos can carry a credit.
-- Pages register in the `NAV` list in `src/app/layout.tsx` as they are built.
+- Pages register in the `NAV` list in `src/components/SiteNav.tsx` (top links on wide
+  screens, bottom tab bar on phones).
+
+Decisions made during 3–6:
+- Node 22 (`.nvmrc`); Prisma 7 needs ^20.19, ^22.12 or >=24.
+- Every write in the UI calls the same `/api/*` route the mobile app will use, then
+  refreshes the page. Errors are `{ error, code }` with a Vietnamese message
+  (`ServiceError` in `src/lib/errors.ts`, wrapper `api()` in `src/lib/api.ts`).
+- Booking: seats are reserved with one conditional `UPDATE … WHERE booked + n <= capacity`
+  in the transaction; cancel flips status conditionally so seats are released once.
+  Deposit = 30% rounded up to 1.000 đ (`src/lib/pricing.ts`). No add-ons (porter) in v1.
+- `/admin` is guarded by one shared password, `ADMIN_KEY` (cookie, or Bearer header).
+- Uploads: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, else `public/uploads` in dev.
+  The browser uploads directly with a short-lived token (Vercel's 4.5 MB body limit).
+  Photos are re-encoded in the browser to JPEG ≤ 2560 px, which strips EXIF location.
+- GPX: `@tmcw/togeojson` + `@xmldom/xmldom`. Summit detection checks every peak, so a post
+  without a tour still gets a place. `Track.startedAt` drives seasonal achievements.
+- A post links to the author's booking only if that departure has already happened.
+- Achievements are recomputed from scratch (idempotent) after post create/delete and
+  booking confirm/cancel, so they can also be revoked. Rules are pure functions in
+  `src/lib/achievement-rules.ts`. Single-post achievements are dated by the trip.
+- No comments in v1.
+- Tests: Vitest. Unit tests for pricing, validation, GPX maths and achievement rules;
+  integration tests for bookings and verification on `TEST_DATABASE_URL` (name must end
+  in `_test`; it is wiped).
 
 ## Goal
 Web app for booking trekking tours in Vietnam, with trip logs (status + photos + GPS)
@@ -35,13 +59,13 @@ follow/friends. Use `getCurrentUser()` returning the seeded demo user everywhere
 auth can be swapped in later without touching pages.
 
 ## Pages
-- `/` tour list: filter by difficulty, sort by price, altitude, distance (done)
+- `/` tour list: filter by difficulty, sort by price, altitude, distance
 - `/tour/[slug]`: details, elevation profile, itinerary, provider with verified
-  badge, departures with slots left, posts for this tour (done); booking form (3)
-- `/nhat-ky` feed: create post (text, photos, GPX upload, attach tour), like (4)
-- `/ho-so` profile: achievements (earned and locked), stats, own posts (5)
-- `/chuyen-cua-toi`: my bookings, cancel (3)
-- `/admin`: list bookings, mark deposit received (confirms booking) (3)
+  badge, booking form with departures and slots left, posts for this tour
+- `/nhat-ky` feed: create post (text, photos, GPX upload, attach tour), like
+- `/ho-so` profile: achievements (earned and locked), stats, own posts
+- `/chuyen-cua-toi`: my bookings, cancel
+- `/admin`: list bookings, mark deposit received (confirms booking)
 
 ## Rules
 - Booking: check capacity and increment `booked` inside one DB transaction.

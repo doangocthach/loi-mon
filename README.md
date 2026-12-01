@@ -1,52 +1,112 @@
 # Lối Mòn
 
 Trekking tour booking with trip logs and achievements. Web v1.
-Full plan and progress: see `PLAN.md`.
+Full plan, progress and decisions: see `PLAN.md`.
 
 ## Run locally
 
-Needs Node 20+ and Postgres 14+.
+Needs Node 22 (`nvm use` reads `.nvmrc`) and Postgres 14+. One way to get Postgres:
 
 ```bash
-cp .env.example .env          # set DATABASE_URL
-npm install                   # also runs `prisma generate`
-npx prisma migrate dev --name init
-npm run db:seed               # wipes and reloads sample data
-npm run dev                   # http://localhost:3000
+docker run -d --name loimon-pg -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=loimon -e POSTGRES_PASSWORD=<choose one> -e POSTGRES_DB=loimon \
+  -v loimon-pgdata:/var/lib/postgresql/data postgres:17-alpine
+docker exec loimon-pg psql -U loimon -c "create database loimon_test"   # for npm test
 ```
 
-The first migration is not committed. `migrate dev --name init` creates it from
-`prisma/schema.prisma`; commit the generated `prisma/migrations` folder after that.
+Then:
+
+```bash
+cp .env.example .env          # set DATABASE_URL, TEST_DATABASE_URL, ADMIN_KEY
+npm install                   # also runs `prisma generate`
+npx prisma migrate dev        # applies prisma/migrations
+npm run db:seed               # wipes and reloads sample data
+npm run dev                   # http://localhost:3000
+npm test                      # unit tests, plus integration tests if TEST_DATABASE_URL is set
+```
+
+In dev, uploaded photos and GPX files go to `public/uploads` (gitignored). `/admin` asks
+for `ADMIN_KEY`.
+
+## Deploy (Vercel)
+
+- `vercel-build` runs `prisma migrate deploy` before `next build`.
+- Environment variables:
+  - `DATABASE_URL`, or the Neon integration's `DATABASE_URL_POOLED` (app) and
+    `DATABASE_URL_UNPOOLED` (migrations)
+  - `ADMIN_KEY`: a long random string; admin pages stay locked without it
+  - `BLOB_READ_WRITE_TOKEN`: create a Blob store under Storage and connect it to the
+    project. Uploads fail in production without it.
+- The hosted database starts empty. Seed it once from your machine:
+  `DATABASE_URL=<direct url> npm run db:seed` (this wipes it first).
 
 ## Structure
 
 ```
-prisma/schema.prisma        data model (generic Listing / Inventory / Booking)
-prisma/seed.ts              8 peaks, 4 providers, photos, departures, posts, 17 achievements
-src/lib/db.ts               Prisma client (pg driver adapter)
-src/lib/current-user.ts     demo user until login exists
-src/lib/types.ts            JSON shapes: TourAttributes, AchievementRule
-src/lib/services/*          business logic, shared by pages and API
-src/app/api/*               JSON API for the future mobile app
-src/app/*                   pages
-src/components/*            UI pieces (tour card, gallery, elevation chart)
-src/lib/site.ts             home page hero photo
+prisma/schema.prisma          data model (generic Listing / Inventory / Booking)
+prisma/seed.ts                8 peaks, 4 providers, departures, posts, 17 achievements, a demo trip
+src/lib/services/*            business logic, shared by pages and API
+  listings.ts                 tours
+  bookings.ts                 reserve, cancel, confirm deposit
+  posts.ts                    journal posts, feed, likes
+  achievements.ts             evaluate and store achievements, profile data
+src/lib/achievement-rules.ts  rule evaluation (pure)
+src/lib/tracks.ts             GPX parsing and track maths (pure)
+src/lib/storage.ts            uploads: Vercel Blob or local disk
+src/lib/admin.ts              ADMIN_KEY check
+src/lib/current-user.ts       demo user until login exists
+src/lib/types.ts              JSON shapes: TourAttributes, AchievementRule
+src/app/api/*                 JSON API for the future mobile app
+src/app/*                     pages
+src/components/*              UI pieces
+test/*                        Vitest
 ```
 
-## API so far
+## API
 
+All errors are `{ error, code }`; `error` is a Vietnamese message safe to show.
+
+Tours
 - `GET /api/tours?difficulty=1|2|3&sort=suggested|price|altitude|distance`
-- `GET /api/tours/:slug`
+- `GET /api/tours/:slug` (posts: use `GET /api/posts?tour=:slug`)
+
+Bookings
+- `GET /api/bookings`: current user's bookings
+- `POST /api/bookings { inventoryId, quantity, contactName, contactPhone }` → 201 `{ booking }`, 409 `sold_out`
+- `POST /api/bookings/:id/cancel`
+
+Journal
+- `POST /api/uploads { kind: "photo"|"gpx", contentType, size }` → `{ ticket }`, then send the file
+  as the ticket says (`vercel-blob`: `put()` from `@vercel/blob/client` with `ticket.token`;
+  `local`: `PUT ticket.uploadUrl`)
+- `GET /api/posts?cursor=&tour=:slug&author=:userId&limit=10` → `{ posts, nextCursor }`
+- `POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, visibility }` → 201 `{ post, achievements }`
+- `GET /api/posts/:id`, `DELETE /api/posts/:id`
+- `PUT /api/posts/:id/like`, `DELETE /api/posts/:id/like`
+
+Profile
+- `GET /api/me` → `{ user, stats }`
+- `GET /api/me/achievements`
+
+Admin (cookie from `/admin`, or `Authorization: Bearer <ADMIN_KEY>`)
+- `POST /api/admin/session { key }`, `DELETE /api/admin/session`
+- `GET /api/admin/bookings?status=pending_deposit|confirmed|cancelled` → `{ bookings, counts }`
+- `POST /api/admin/bookings/:id/confirm`
 
 ## Notes
 
-- All sample data is fictional. Peak coordinates are approximate; check them before
-  turning on summit detection (milestone 4), which uses a 150 m radius.
+- All sample data is fictional. Peak coordinates in the seed are approximate; summit
+  detection uses a 150 m radius, so check them against a precise source before launch.
+- There is no login: every visitor acts as the same seeded demo user, and `/admin` is one
+  shared password. Swap `getCurrentUser()` for real sessions before opening it up.
+- Uploaded files get unguessable but public URLs, including photos on private posts.
+  Files uploaded for a post that is never published are not cleaned up yet.
+- Maps use the public OpenStreetMap tile server, which is fine for a demo; use a tile
+  provider before real traffic (OSM's tile usage policy).
 - `Inventory.booked` in the seed includes seats sold outside the app.
 - Tour difficulty lives in `Listing.attributes` (JSON) and is filtered in code.
   Move it to a column if the catalog grows into the thousands.
 - Photos are Unsplash samples (free under the Unsplash License), credited in
   `ListingPhoto.credit`. They show mountain scenery in general, not necessarily the
-  named peak. Replace them with operators' own photos before launch, and add your
-  storage host to `images.remotePatterns` in `next.config.ts`.
+  named peak. Replace them with operators' own photos before launch.
 - Fonts load from Google Fonts at runtime, with system fallbacks.

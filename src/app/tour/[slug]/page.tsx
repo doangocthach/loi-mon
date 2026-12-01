@@ -7,6 +7,7 @@ import { DifficultyBadge } from "@/components/DifficultyBadge";
 import { ElevationChart } from "@/components/ElevationChart";
 import { Gallery } from "@/components/Gallery";
 import { PostCard } from "@/components/PostCard";
+import { StickyBookingBar } from "@/components/StickyBookingBar";
 import { getCurrentUser } from "@/lib/current-user";
 import { duration, initials, num, vnd } from "@/lib/format";
 import { DEPOSIT_PERCENT } from "@/lib/pricing";
@@ -170,6 +171,9 @@ export default async function TourPage({ params }: { params: Params }) {
           )}
         </aside>
       </div>
+      {/* Room for the sticky bar so it never covers the end of the page */}
+      <div className="h-20 lg:hidden" aria-hidden="true" />
+      <StickyBookingBar price={tour.basePrice} targetId="dat-cho" soldOut={!tour.departures.some((d) => d.left > 0)} />
     </>
   );
 }
