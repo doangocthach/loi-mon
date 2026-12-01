@@ -3,10 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, Clock, Flag, Footprints, MapPin, Route, ShieldCheck, TrendingUp } from "lucide-react";
+import { BookingForm } from "@/components/BookingForm";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
 import { ElevationChart } from "@/components/ElevationChart";
 import { Gallery } from "@/components/Gallery";
-import { duration, durationMin, formatDate, km, num, relativeDay, vnd } from "@/lib/format";
+import { getCurrentUser } from "@/lib/current-user";
+import { duration, durationMin, km, num, relativeDay, vnd } from "@/lib/format";
+import { DEPOSIT_PERCENT } from "@/lib/pricing";
+import { lastContact } from "@/lib/services/bookings";
 import { getTour } from "@/lib/services/listings";
 
 export const dynamic = "force-dynamic";
@@ -29,6 +33,7 @@ const initials = (name: string) =>
 export default async function TourPage({ params }: { params: Params }) {
   const tour = await getTour((await params).slug);
   if (!tour) notFound();
+  const contact = await lastContact((await getCurrentUser()).id);
   const a = tour.attributes;
 
   const facts = [
@@ -182,30 +187,23 @@ export default async function TourPage({ params }: { params: Params }) {
           </section>
         </article>
 
-        <aside className="rounded-3xl border border-line p-6 shadow-[0_12px_40px_-16px_rgba(14,26,19,.18)] lg:sticky lg:top-24">
+        <aside
+          id="dat-cho"
+          aria-label="Đặt chỗ"
+          className="rounded-3xl border border-line p-6 shadow-[0_12px_40px_-16px_rgba(14,26,19,.18)] lg:sticky lg:top-24"
+        >
           <p>
             <b className="text-2xl font-bold">{vnd(tour.basePrice)}</b>
             <span className="text-muted"> / người</span>
           </p>
-          <p className="mt-1 text-sm text-muted">Cọc 30% để giữ chỗ.</p>
-          <h2 className="mt-6 mb-3 text-base">Lịch khởi hành</h2>
+          <p className="mt-1 text-sm text-muted">Cọc {DEPOSIT_PERCENT}% để giữ chỗ.</p>
           {tour.departures.length === 0 ? (
-            <p className="text-sm text-muted">Chưa có lịch mới. Quay lại sau hoặc xem tour khác.</p>
+            <p className="mt-6 text-sm text-muted">Chưa có lịch mới. Quay lại sau hoặc xem tour khác.</p>
           ) : (
-            <ul className="space-y-2">
-              {tour.departures.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-3">
-                  <span className={d.left === 0 ? "text-muted line-through" : "font-medium"}>{formatDate(d.date)}</span>
-                  <span
-                    className={`text-xs font-semibold ${
-                      d.left === 0 ? "text-muted" : d.left <= 4 ? "text-orange-deep" : "text-green-deep"
-                    }`}
-                  >
-                    {d.left === 0 ? "Hết chỗ" : `Còn ${d.left} chỗ`}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <BookingForm
+              departures={tour.departures.map((d) => ({ id: d.id, date: d.date, price: d.price, left: d.left }))}
+              defaultContact={contact}
+            />
           )}
         </aside>
       </div>

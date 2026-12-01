@@ -11,7 +11,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
 // Pages added in later milestones register here.
-const NAV = [{ href: "/#tours", label: "Tour" }];
+const NAV = [
+  { href: "/#tours", label: "Tour" },
+  { href: "/chuyen-cua-toi", label: "Chuyến của tôi" },
+];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

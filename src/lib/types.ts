@@ -23,6 +23,15 @@ export type AchievementRule =
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { 1: "Dễ", 2: "Vừa", 3: "Khó" };
 
+/** Mirrors the BookingStatus enum in prisma/schema.prisma, without importing the Prisma runtime. */
+export const BOOKING_STATUSES = ["pending_deposit", "confirmed", "cancelled"] as const;
+export type BookingStatusValue = (typeof BOOKING_STATUSES)[number];
+export const BOOKING_STATUS_LABEL: Record<BookingStatusValue, string> = {
+  pending_deposit: "Chờ cọc",
+  confirmed: "Đã xác nhận",
+  cancelled: "Đã hủy",
+};
+
 function isNumberArray(v: unknown): v is number[] {
   return Array.isArray(v) && v.every((n) => typeof n === "number");
 }

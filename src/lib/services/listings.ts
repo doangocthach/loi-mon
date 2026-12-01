@@ -29,7 +29,7 @@ const toDeparture = (i: { id: string; date: Date; price: number; capacity: numbe
   left: Math.max(0, i.capacity - i.booked),
 });
 
-const toPhoto = (p: { url: string; alt: string; credit?: string | null; creditUrl?: string | null }): Photo => ({
+export const toPhoto = (p: { url: string; alt: string; credit?: string | null; creditUrl?: string | null }): Photo => ({
   url: p.url,
   alt: p.alt,
   credit: p.credit ?? null,

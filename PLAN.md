@@ -3,7 +3,7 @@
 ## Progress
 - [x] 1. Scaffold, schema, seed
 - [x] 2. Tour list and tour page
-- [ ] 3. Booking flow, my bookings, admin confirm
+- [x] 3. Booking flow, my bookings, admin confirm
 - [ ] 4. Posts with photos and GPX upload, feed, map
 - [ ] 5. Achievement engine and profile page
 - [ ] 6. Responsive pass, empty and error states, basic tests for booking and achievement rules
