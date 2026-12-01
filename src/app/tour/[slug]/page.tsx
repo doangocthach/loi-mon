@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, Clock, Flag, Footprints, MapPin, Route, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowLeft, Check, Clock, Footprints, MapPin, Route, ShieldCheck, TrendingUp } from "lucide-react";
 import { BookingForm } from "@/components/BookingForm";
 import { DifficultyBadge } from "@/components/DifficultyBadge";
 import { ElevationChart } from "@/components/ElevationChart";
 import { Gallery } from "@/components/Gallery";
+import { PostCard } from "@/components/PostCard";
 import { getCurrentUser } from "@/lib/current-user";
-import { duration, durationMin, km, num, relativeDay, vnd } from "@/lib/format";
+import { duration, initials, num, vnd } from "@/lib/format";
 import { DEPOSIT_PERCENT } from "@/lib/pricing";
 import { lastContact } from "@/lib/services/bookings";
 import { getTour } from "@/lib/services/listings";
+import { listPosts } from "@/lib/services/posts";
 
 export const dynamic = "force-dynamic";
 
@@ -22,18 +23,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return tour ? { title: tour.title, description: tour.description } : { title: "Không tìm thấy tour" };
 }
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(-2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-
 export default async function TourPage({ params }: { params: Params }) {
   const tour = await getTour((await params).slug);
   if (!tour) notFound();
-  const contact = await lastContact((await getCurrentUser()).id);
+  const user = await getCurrentUser();
+  const [contact, journal] = await Promise.all([
+    lastContact(user.id),
+    listPosts({ viewerId: user.id, listingId: tour.id, limit: 10 }),
+  ]);
   const a = tour.attributes;
 
   const facts = [
@@ -135,52 +132,18 @@ export default async function TourPage({ params }: { params: Params }) {
           </section>
 
           <section className="mt-12">
-            <h2 className="mb-5 text-2xl">Nhật ký từ tour này</h2>
-            {tour.posts.length === 0 ? (
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-2xl">Nhật ký từ tour này</h2>
+              <Link href={`/nhat-ky?tour=${tour.slug}#viet`} className="text-sm font-medium text-green-deep hover:underline">
+                Viết về chuyến này
+              </Link>
+            </div>
+            {journal.posts.length === 0 ? (
               <p className="rounded-3xl bg-surface p-6 text-muted">Chưa ai viết về tour này.</p>
             ) : (
               <div className="space-y-8">
-                {tour.posts.map((p) => (
-                  <article key={p.id}>
-                    <header className="flex items-center gap-3">
-                      <span className="grid h-10 w-10 place-items-center rounded-full bg-orange-soft text-sm font-bold text-orange-deep">
-                        {initials(p.author)}
-                      </span>
-                      <div>
-                        <p className="font-semibold">{p.author}</p>
-                        <p className="text-xs text-muted">{relativeDay(p.createdAt)}</p>
-                      </div>
-                    </header>
-                    <p className="mt-3">{p.text}</p>
-                    {p.photos[0] && (
-                      <figure className="mt-4">
-                        <div className="relative aspect-[16/9] overflow-hidden rounded-3xl bg-surface">
-                          <Image src={p.photos[0].url} alt={p.photos[0].alt} fill sizes="(min-width: 1024px) 760px, 100vw" className="object-cover" />
-                        </div>
-                        {p.photos[0].credit && <figcaption className="mt-1.5 text-xs text-muted">Ảnh: {p.photos[0].credit}</figcaption>}
-                      </figure>
-                    )}
-                    {p.track && (
-                      <dl className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-3">
-                        {[
-                          ["Quãng đường", km(p.track.distanceKm)],
-                          ["Leo cao", `${num(p.track.elevationGain)} m`],
-                          ["Thời gian", durationMin(p.track.durationMin)],
-                        ].map(([k, v]) => (
-                          <div key={k}>
-                            <dt className="text-xs text-muted">{k}</dt>
-                            <dd className="font-semibold">{v}</dd>
-                          </div>
-                        ))}
-                        {p.track.summitReached && (
-                          <span className="flex items-center gap-1.5 rounded-full bg-orange-soft px-3 py-1 text-xs font-semibold text-orange-deep">
-                            <Flag className="h-3.5 w-3.5" aria-hidden="true" />
-                            Đã lên tới đỉnh
-                          </span>
-                        )}
-                      </dl>
-                    )}
-                  </article>
+                {journal.posts.map((p) => (
+                  <PostCard key={p.id} post={p} showTour={false} />
                 ))}
               </div>
             )}

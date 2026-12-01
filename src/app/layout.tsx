@@ -13,6 +13,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 // Pages added in later milestones register here.
 const NAV = [
   { href: "/#tours", label: "Tour" },
+  { href: "/nhat-ky", label: "Nhật ký" },
   { href: "/chuyen-cua-toi", label: "Chuyến của tôi" },
 ];
 

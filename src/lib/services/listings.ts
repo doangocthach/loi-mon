@@ -86,6 +86,15 @@ export async function listTours(opts: { difficulty?: Difficulty | null; sort?: T
   return tours;
 }
 
+/** Slug and title of every published tour, for pickers. */
+export async function listTourOptions() {
+  return db.listing.findMany({
+    where: { type: "tour", published: true },
+    orderBy: { title: "asc" },
+    select: { slug: true, title: true },
+  });
+}
+
 export async function getTour(slug: string) {
   const r = await db.listing.findFirst({
     where: { slug, type: "tour", published: true },
@@ -94,21 +103,12 @@ export async function getTour(slug: string) {
       provider: true,
       photos: { orderBy: { order: "asc" } },
       inventory: { where: { date: { gte: todayVN() } }, orderBy: { date: "asc" } },
-      posts: {
-        where: { visibility: "public" },
-        orderBy: { createdAt: "desc" },
-        take: 10,
-        include: {
-          user: { select: { name: true } },
-          photos: { orderBy: { order: "asc" } },
-          track: { select: { distanceKm: true, elevationGain: true, durationMin: true, summitReached: true } },
-          _count: { select: { likes: true } },
-        },
-      },
     },
   });
   if (!r) return null;
+  // Posts for this tour come from listPosts() in services/posts.ts.
   return {
+    id: r.id,
     slug: r.slug,
     title: r.title,
     description: r.description,
@@ -122,15 +122,6 @@ export async function getTour(slug: string) {
       licenseNumber: r.provider.licenseNumber,
     },
     departures: r.inventory.map(toDeparture),
-    posts: r.posts.map((p) => ({
-      id: p.id,
-      text: p.text,
-      createdAt: p.createdAt,
-      author: p.user.name,
-      photos: p.photos.map(toPhoto),
-      track: p.track,
-      likes: p._count.likes,
-    })),
   };
 }
 

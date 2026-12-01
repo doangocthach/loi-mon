@@ -29,6 +29,16 @@ export function todayVN() {
   return new Date(`${s}T00:00:00.000Z`);
 }
 
+/** Up to two initials from the last words of a Vietnamese name, e.g. "Minh Anh" → "MA". */
+export const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(-2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+
 /** Compact form for lists, e.g. "Th 6, 04/12". */
 export const formatShortDate = (d: Date) =>
   d.toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });

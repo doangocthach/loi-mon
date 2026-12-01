@@ -179,6 +179,7 @@ model Post {
 
   @@index([createdAt])
   @@index([listingId, createdAt])
+  @@index([userId, createdAt])
 }
 
 model PostPhoto {
@@ -200,6 +201,9 @@ model Track {
   distanceKm    Float
   elevationGain Int
   durationMin   Int
+  // Time of the first GPS point; null when the file has no timestamps or for seeded tracks.
+  // Seasonal achievements use this rather than when the post was written.
+  startedAt     DateTime?
   summitReached Boolean @default(false)
   // Simplified GeoJSON LineString for the map
   line          Json
