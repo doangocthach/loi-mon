@@ -1,0 +1,253 @@
+// Lối Mòn data model.
+// Listing/Inventory/Booking are generic on purpose: tours ship in v1,
+// homestays ("stay") and pit stops ("stop") reuse the same tables later.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String            @id @default(cuid())
+  name         String
+  avatarUrl    String?
+  createdAt    DateTime          @default(now())
+  bookings     Booking[]
+  posts        Post[]
+  likes        Like[]
+  achievements UserAchievement[]
+}
+
+enum ProviderType {
+  tour_operator
+  homestay
+  shop
+}
+
+model Provider {
+  id            String       @id @default(cuid())
+  name          String
+  type          ProviderType
+  licenseNumber String?
+  verified      Boolean      @default(false)
+  phone         String?
+  createdAt     DateTime     @default(now())
+  listings      Listing[]
+}
+
+enum PlaceKind {
+  peak
+  trailhead
+  village
+}
+
+model Place {
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  name         String
+  kind         PlaceKind
+  region       String
+  lat          Float
+  lng          Float
+  altitude     Int
+  listings     Listing[]
+  posts        Post[]
+}
+
+enum ListingType {
+  tour
+  stay
+  stop
+}
+
+model Listing {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  type        ListingType
+  title       String
+  description String
+  basePrice   Int // VND
+  // Type-specific fields. For tours see TourAttributes in src/lib/types.ts
+  attributes  Json
+  published   Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  providerId  String
+  provider    Provider    @relation(fields: [providerId], references: [id])
+  placeId     String
+  place       Place       @relation(fields: [placeId], references: [id])
+  inventory   Inventory[]
+  photos      ListingPhoto[]
+  posts       Post[]
+
+  @@index([type, published])
+}
+
+// Photos shown on listing cards and galleries. order 0 is the cover.
+model ListingPhoto {
+  id        String  @id @default(cuid())
+  listingId String
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String
+  // Photographer credit for licensed or stock photos, e.g. "Nguyen Bui / Unsplash"
+  credit    String?
+  creditUrl String?
+  order     Int     @default(0)
+
+  @@index([listingId, order])
+}
+
+// One sellable unit on one date: a tour departure, a room-night, a meal slot.
+model Inventory {
+  id        String        @id @default(cuid())
+  listingId String
+  listing   Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  date      DateTime      @db.Date
+  capacity  Int
+  booked    Int           @default(0)
+  price     Int // VND per unit
+  items     BookingItem[]
+
+  @@unique([listingId, date])
+  @@index([date])
+}
+
+enum BookingStatus {
+  pending_deposit
+  confirmed
+  cancelled
+}
+
+model Booking {
+  id           String            @id @default(cuid())
+  code         String            @unique
+  status       BookingStatus     @default(pending_deposit)
+  contactName  String
+  contactPhone String
+  total        Int
+  deposit      Int
+  createdAt    DateTime          @default(now())
+  confirmedAt  DateTime?
+  cancelledAt  DateTime?
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  items        BookingItem[]
+  posts        Post[]
+  achievements UserAchievement[]
+
+  @@index([userId, createdAt])
+}
+
+model BookingItem {
+  id          String    @id @default(cuid())
+  bookingId   String
+  booking     Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  inventoryId String
+  inventory   Inventory @relation(fields: [inventoryId], references: [id])
+  quantity    Int
+  unitPrice   Int
+  // e.g. { "porter": true }
+  addons      Json      @default("{}")
+}
+
+enum Visibility {
+  public
+  private
+}
+
+model Post {
+  id           String            @id @default(cuid())
+  text         String
+  visibility   Visibility        @default(public)
+  createdAt    DateTime          @default(now())
+  userId       String
+  user         User              @relation(fields: [userId], references: [id])
+  placeId      String?
+  place        Place?            @relation(fields: [placeId], references: [id])
+  listingId    String?
+  listing      Listing?          @relation(fields: [listingId], references: [id])
+  bookingId    String?
+  booking      Booking?          @relation(fields: [bookingId], references: [id])
+  photos       PostPhoto[]
+  track        Track?
+  likes        Like[]
+  achievements UserAchievement[]
+
+  @@index([createdAt])
+  @@index([listingId, createdAt])
+}
+
+model PostPhoto {
+  id     String  @id @default(cuid())
+  postId String
+  post   Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  url    String
+  alt    String  @default("")
+  // Only set for sample or imported photos the user did not take
+  credit String?
+  order  Int     @default(0)
+}
+
+model Track {
+  id            String  @id @default(cuid())
+  postId        String  @unique
+  post          Post    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  gpxUrl        String? // null for seeded sample tracks
+  distanceKm    Float
+  elevationGain Int
+  durationMin   Int
+  summitReached Boolean @default(false)
+  // Simplified GeoJSON LineString for the map
+  line          Json
+}
+
+model Like {
+  userId    String
+  postId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([userId, postId])
+}
+
+enum AchievementGroup {
+  peak
+  collection
+  cumulative
+  season
+  milestone
+}
+
+model Achievement {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  name        String
+  description String
+  group       AchievementGroup
+  // Rule shapes are documented in src/lib/types.ts (AchievementRule)
+  rule        Json
+  icon        String
+  order       Int               @default(0)
+  earnedBy    UserAchievement[]
+}
+
+model UserAchievement {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id])
+  earnedAt      DateTime    @default(now())
+  verified      Boolean     @default(false)
+  postId        String?
+  post          Post?       @relation(fields: [postId], references: [id])
+  bookingId     String?
+  booking       Booking?    @relation(fields: [bookingId], references: [id])
+
+  @@unique([userId, achievementId])
+}

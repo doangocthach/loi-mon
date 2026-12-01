@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* Design tokens: white and bright green, orange for accents. */
+:root {
+  --bg: #ffffff;
+  --surface: #f3f7f4;
+  --ink: #0e1a13;
+  --muted: #5e6b63;
+  --line: #e3eae5;
+  --green: #3bd16f; /* fills, always with --green-ink text */
+  --green-ink: #0b2e18;
+  --green-deep: #0f7a3d; /* green text on white */
+  --green-soft: #e7f8ed;
+  --orange: #ff7a1a; /* icons, markers, badges with dark text */
+  --orange-ink: #2a1200;
+  --orange-deep: #b4500a; /* orange text on white */
+  --orange-soft: #fff1e5;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-green: var(--green);
+  --color-green-ink: var(--green-ink);
+  --color-green-deep: var(--green-deep);
+  --color-green-soft: var(--green-soft);
+  --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
+  --color-orange-deep: var(--orange-deep);
+  --color-orange-soft: var(--orange-soft);
+  --font-sans: "Be Vietnam Pro", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 80px;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--green-deep);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
