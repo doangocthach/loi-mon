@@ -45,7 +45,7 @@ export function FeedList({ initial, nextCursor, empty, filter }: Props) {
 
   return (
     <div>
-      <div className="space-y-8">
+      <div className="space-y-5">
         {posts.map((p) => (
           <PostCard key={p.id} post={p} />
         ))}
@@ -60,7 +60,7 @@ export function FeedList({ initial, nextCursor, empty, filter }: Props) {
           type="button"
           onClick={loadMore}
           disabled={loading}
-          className="mt-8 w-full rounded-full border border-line px-6 py-3 font-semibold hover:bg-surface disabled:opacity-60"
+          className="btn btn-secondary mt-6 w-full"
         >
           {loading ? "Đang tải…" : "Xem bài cũ hơn"}
         </button>

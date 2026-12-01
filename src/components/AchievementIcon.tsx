@@ -12,13 +12,17 @@ const ICONS: Record<string, LucideIcon> = {
   pen: PenLine,
 };
 
-export function AchievementIcon({ name, earned }: { name: string; earned: boolean }) {
+const TONE = {
+  verified: "bg-grad-brand text-green-ink shadow-glow",
+  earned: "bg-grad-sun text-orange-ink shadow-sun",
+  locked: "bg-surface text-muted",
+};
+
+/** Verified achievements get the brand gradient, self-reported ones the sun gradient. */
+export function AchievementIcon({ name, tone }: { name: string; tone: keyof typeof TONE }) {
   const Icon = ICONS[name] ?? Trophy;
   return (
-    <span
-      aria-hidden="true"
-      className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${earned ? "bg-orange-soft text-orange" : "bg-surface text-muted"}`}
-    >
+    <span aria-hidden="true" className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${TONE[tone]}`}>
       <Icon className="h-6 w-6" />
     </span>
   );

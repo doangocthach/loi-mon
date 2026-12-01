@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
     ],
   },
+  async redirects() {
+    // The feed was called "Nhật ký" before it became "Khám phá".
+    return [{ source: "/nhat-ky", destination: "/kham-pha", permanent: true }];
+  },
 };
 
 export default nextConfig;

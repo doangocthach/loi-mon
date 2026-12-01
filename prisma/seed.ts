@@ -159,11 +159,21 @@ const INCLUDED = [
 ];
 
 const USERS = [
-  { id: "demo-user", name: "Người dùng thử" },
-  { id: "user-minh-anh", name: "Minh Anh" },
-  { id: "user-quan", name: "Quân" },
-  { id: "user-ha-my", name: "Hà My" },
-  { id: "user-duc", name: "Đức" },
+  { id: "demo-user", name: "Người dùng thử", bio: "Tài khoản dùng thử của Lối Mòn." },
+  { id: "user-minh-anh", name: "Minh Anh", bio: "Mới leo đỉnh đầu tiên, mê biển mây." },
+  { id: "user-quan", name: "Quân", bio: "Cuối tuần nào cũng tìm một con dốc." },
+  { id: "user-ha-my", name: "Hà My", bio: "Rừng rêu, mưa phùn và cà phê nóng ở lán." },
+  { id: "user-duc", name: "Đức", bio: "Chụp ảnh núi, thích tuyến ngắn mà dốc." },
+];
+
+// One-way follows. The demo user follows Minh Anh so "Đang theo dõi" isn't empty.
+const FOLLOWS: [follower: string, followed: string][] = [
+  ["demo-user", "user-minh-anh"],
+  ["user-minh-anh", "user-quan"],
+  ["user-quan", "user-minh-anh"],
+  ["user-ha-my", "user-minh-anh"],
+  ["user-duc", "user-quan"],
+  ["user-ha-my", "demo-user"],
 ];
 
 const POSTS: { user: string; peak: string; daysAgo: number; km: number; gain: number; min: number; photo: PhotoKey; text: string }[] = [
@@ -189,13 +199,14 @@ const ACHIEVEMENTS: { code: string; name: string; description: string; group: "p
   { code: "season-rhodo", name: "Mùa đỗ quyên", description: "Lên một đỉnh bất kỳ vào tháng ba hoặc tháng tư.", group: "season", icon: "flower", rule: { kind: "season", place: null, months: [3, 4] } },
   { code: "season-frost", name: "Mùa băng tuyết", description: "Lên một đỉnh bất kỳ từ tháng mười hai đến tháng hai.", group: "season", icon: "snow", rule: { kind: "season", place: null, months: [12, 1, 2] } },
   { code: "first-summit", name: "Đỉnh đầu tiên", description: "Lên tới đỉnh đầu tiên có track GPS.", group: "milestone", icon: "flag", rule: { kind: "milestone", event: "first_summit" } },
-  { code: "first-verified", name: "Chuyến đã xác minh", description: "Đi một tour đặt qua Lối Mòn và đăng nhật ký có track.", group: "milestone", icon: "check", rule: { kind: "milestone", event: "first_verified" } },
-  { code: "posts-5", name: "Người kể chuyện", description: "Viết 5 nhật ký.", group: "milestone", icon: "pen", rule: { kind: "milestone", event: "posts", count: 5 } },
+  { code: "first-verified", name: "Chuyến đã xác minh", description: "Đi một tour đặt qua Lối Mòn và chia sẻ chuyến đi kèm track GPS.", group: "milestone", icon: "check", rule: { kind: "milestone", event: "first_verified" } },
+  { code: "posts-5", name: "Người kể chuyện", description: "Chia sẻ 5 bài trên Khám phá.", group: "milestone", icon: "pen", rule: { kind: "milestone", event: "posts", count: 5 } },
 ];
 
 async function main() {
   // Wipe in dependency order.
   await db.userAchievement.deleteMany();
+  await db.follow.deleteMany();
   await db.listingPhoto.deleteMany();
   await db.like.deleteMany();
   await db.track.deleteMany();
@@ -211,6 +222,7 @@ async function main() {
   await db.user.deleteMany();
 
   await db.user.createMany({ data: USERS });
+  await db.follow.createMany({ data: FOLLOWS.map(([followerId, followedId]) => ({ followerId, followedId })) });
   await db.provider.createMany({
     data: PROVIDERS.map((p) => ({ ...p, type: "tour_operator" as const, verified: true })),
   });
@@ -301,7 +313,7 @@ async function main() {
 
 /**
  * One past Lảo Thẩn trip for the demo user: booked through Lối Mòn, deposit confirmed,
- * and a journal post with a track. Gives the profile page a verified achievement to show.
+ * and a shared post with a track. Gives the profile page a verified achievement to show.
  */
 async function seedDemoTrip(firstDeparture: Date) {
   const peak = PEAKS.find((p) => p.slug === "lao-than")!;

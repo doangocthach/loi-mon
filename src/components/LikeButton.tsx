@@ -33,11 +33,11 @@ export function LikeButton({ postId, liked: initialLiked, likes: initialLikes }:
       onClick={toggle}
       aria-pressed={liked}
       aria-label={liked ? "Bỏ thích" : "Thích"}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ${
-        liked ? "bg-orange-soft text-orange-deep" : "bg-surface text-ink hover:bg-orange-soft"
+      className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm font-semibold transition active:scale-95 ${
+        liked ? "bg-grad-sun text-orange-ink shadow-sun" : "bg-surface text-ink hover:bg-orange-soft"
       }`}
     >
-      <Heart className={`h-4 w-4 ${liked ? "fill-orange text-orange" : "text-orange"}`} aria-hidden="true" />
+      <Heart className={`h-4 w-4 ${liked ? "fill-orange-ink text-orange-ink" : "text-orange"}`} aria-hidden="true" />
       {likes > 0 ? likes : "Thích"}
     </button>
   );

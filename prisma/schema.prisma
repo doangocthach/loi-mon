@@ -15,11 +15,29 @@ model User {
   id           String            @id @default(cuid())
   name         String
   avatarUrl    String?
+  /// One line shown on the profile, e.g. "Leo núi cuối tuần, mê biển mây"
+  bio          String?
   createdAt    DateTime          @default(now())
   bookings     Booking[]
   posts        Post[]
   likes        Like[]
   achievements UserAchievement[]
+  /// People this user follows
+  following    Follow[]          @relation("follower")
+  /// People who follow this user
+  followers    Follow[]          @relation("followed")
+}
+
+/// One-way follow (no friend requests): followerId sees followedId's posts in "Đang theo dõi".
+model Follow {
+  followerId String
+  followedId String
+  createdAt  DateTime @default(now())
+  follower   User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followed   User     @relation("followed", fields: [followedId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followedId])
+  @@index([followedId])
 }
 
 enum ProviderType {

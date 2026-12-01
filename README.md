@@ -49,7 +49,8 @@ prisma/seed.ts                8 peaks, 4 providers, departures, posts, 17 achiev
 src/lib/services/*            business logic, shared by pages and API
   listings.ts                 tours
   bookings.ts                 reserve, cancel, confirm deposit
-  posts.ts                    journal posts, feed, likes
+  posts.ts                    shared posts (Khám phá), feed, likes
+  users.ts                    profiles, follows, suggestions
   achievements.ts             evaluate and store achievements, profile data
 src/lib/achievement-rules.ts  rule evaluation (pure)
 src/lib/tracks.ts             GPX parsing and track maths (pure)
@@ -80,14 +81,16 @@ Journal
 - `POST /api/uploads { kind: "photo"|"gpx", contentType, size }` → `{ ticket }`, then send the file
   as the ticket says (`vercel-blob`: `put()` from `@vercel/blob/client` with `ticket.token`;
   `local`: `PUT ticket.uploadUrl`)
-- `GET /api/posts?cursor=&tour=:slug&author=:userId&limit=10` → `{ posts, nextCursor }`
+- `GET /api/posts?cursor=&tour=:slug&author=:userId&feed=following&limit=10` → `{ posts, nextCursor }`
 - `POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, visibility }` → 201 `{ post, achievements }`
 - `GET /api/posts/:id`, `DELETE /api/posts/:id`
 - `PUT /api/posts/:id/like`, `DELETE /api/posts/:id/like`
 
-Profile
+Profile and follows
 - `GET /api/me` → `{ user, stats }`
 - `GET /api/me/achievements`
+- `GET /api/users/:id` → `{ profile, stats, achievements }` (earned only for other people)
+- `PUT /api/users/:id/follow`, `DELETE /api/users/:id/follow` → `{ following, followers }`
 
 Admin (cookie from `/admin`, or `Authorization: Bearer <ADMIN_KEY>`)
 - `POST /api/admin/session { key }`, `DELETE /api/admin/session`

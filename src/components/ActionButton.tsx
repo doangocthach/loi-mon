@@ -17,9 +17,9 @@ type Props = {
 };
 
 const TONE = {
-  primary: "bg-green text-green-ink hover:brightness-95",
-  danger: "border border-line text-ink hover:border-orange hover:text-orange-deep",
-  quiet: "text-muted hover:text-ink",
+  primary: "btn-primary",
+  danger: "btn-secondary hover:text-orange-deep",
+  quiet: "text-muted hover:text-ink hover:bg-surface",
 };
 
 /** A button that calls one API endpoint, with an inline "are you sure" step instead of a browser dialog. */
@@ -41,13 +41,13 @@ export function ActionButton({ endpoint, method = "POST", label, question, confi
     setState("idle");
   }
 
-  const base = "rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-60";
+  const base = "btn btn-sm";
   return (
     <div className="flex flex-col items-start gap-2">
       {state === "asking" ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={question}>
           <span className="text-sm">{question}</span>
-          <button type="button" onClick={run} className={`${base} ${tone === "primary" ? TONE.primary : "bg-orange text-orange-ink"}`}>
+          <button type="button" onClick={run} className={`${base} ${tone === "primary" ? TONE.primary : "bg-grad-sun text-orange-ink shadow-sun"}`}>
             {confirmLabel ?? label}
           </button>
           <button type="button" onClick={() => setState("idle")} className={`${base} ${TONE.quiet}`}>

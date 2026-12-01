@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
-/* Design tokens: white and bright green, orange for accents. */
+/*
+ * Design tokens. Sharp type and edges, soft depth: gradients, glass and layered shadows.
+ * Brand: green → teal for primary actions, orange → amber for highlights, deep "night"
+ * green for contrast bands. Reuse these; don't add one-off colors in components.
+ */
 :root {
   --bg: #ffffff;
   --surface: #f3f7f4;
@@ -11,10 +15,26 @@
   --green-ink: #0b2e18;
   --green-deep: #0f7a3d; /* green text on white */
   --green-soft: #e7f8ed;
+  --teal: #12b89a; /* gradient partner of --green */
   --orange: #ff7a1a; /* icons, markers, badges with dark text */
   --orange-ink: #2a1200;
   --orange-deep: #b4500a; /* orange text on white */
   --orange-soft: #fff1e5;
+  --amber: #ffb02e; /* gradient partner of --orange */
+  --night: #0c1f17; /* dark bands, white text */
+  --night-2: #0f3b2c;
+
+  --grad-brand: linear-gradient(135deg, var(--green) 0%, var(--teal) 100%);
+  --grad-sun: linear-gradient(135deg, var(--orange) 0%, var(--amber) 100%);
+  --grad-night: linear-gradient(150deg, var(--night) 0%, var(--night-2) 55%, #0d5b45 100%);
+  /* Light gradient text for use on dark bands and photos */
+  --grad-glow: linear-gradient(90deg, #7cf0a6 0%, #5fe3cf 50%, #ffc56b 100%);
+
+  --shadow-xs: 0 1px 2px rgb(14 26 19 / 0.06);
+  --shadow-card: 0 1px 2px rgb(14 26 19 / 0.05), 0 12px 32px -14px rgb(14 26 19 / 0.22);
+  --shadow-lift: 0 2px 6px rgb(14 26 19 / 0.06), 0 26px 50px -18px rgb(14 26 19 / 0.34);
+  --shadow-glow: 0 10px 26px -10px rgb(18 184 154 / 0.7);
+  --shadow-sun: 0 10px 26px -10px rgb(255 122 26 / 0.65);
 }
 
 @theme inline {
@@ -27,19 +47,33 @@
   --color-green-ink: var(--green-ink);
   --color-green-deep: var(--green-deep);
   --color-green-soft: var(--green-soft);
+  --color-teal: var(--teal);
   --color-orange: var(--orange);
   --color-orange-ink: var(--orange-ink);
   --color-orange-deep: var(--orange-deep);
   --color-orange-soft: var(--orange-soft);
+  --color-amber: var(--amber);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-glow: var(--shadow-glow);
+  --shadow-sun: var(--shadow-sun);
   --font-sans: "Be Vietnam Pro", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 @layer base {
   html {
-    scroll-padding-top: 80px;
+    scroll-padding-top: 88px;
   }
   body {
-    background: var(--bg);
+    /* A faint wash of brand color at the top of every page */
+    background:
+      radial-gradient(1100px 520px at -5% -8%, rgb(59 209 111 / 0.11), transparent 60%),
+      radial-gradient(900px 420px at 105% -6%, rgb(255 122 26 / 0.08), transparent 60%),
+      var(--bg);
+    background-repeat: no-repeat;
     color: var(--ink);
     font-family: var(--font-sans);
     line-height: 1.6;
@@ -48,14 +82,172 @@
   h1,
   h2,
   h3 {
-    font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: -0.02em;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     text-wrap: balance;
   }
+  h3 {
+    font-weight: 700;
+  }
   :focus-visible {
-    outline: 3px solid var(--green-deep);
+    outline: 3px solid var(--teal);
     outline-offset: 2px;
+  }
+}
+
+/* ---- Shared building blocks ---- */
+
+@utility card {
+  background: var(--bg);
+  border: 1px solid rgb(14 26 19 / 0.06);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-card);
+}
+
+@utility glass {
+  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.65);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+@utility glass-dark {
+  background: rgb(12 31 23 / 0.42);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  color: #fff;
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+}
+
+@utility bg-grad-brand {
+  background-image: var(--grad-brand);
+}
+@utility bg-grad-sun {
+  background-image: var(--grad-sun);
+}
+@utility bg-grad-night {
+  background-color: var(--night);
+  background-image: var(--grad-night);
+}
+
+/* Gradient text: brand on light backgrounds, glow on dark ones */
+@utility text-grad-brand {
+  background-image: var(--grad-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility text-grad-glow {
+  background-image: var(--grad-glow);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease,
+    background-color 0.2s ease;
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+@utility btn-sm {
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+}
+@utility btn-primary {
+  background-image: var(--grad-brand);
+  color: var(--green-ink);
+  box-shadow: var(--shadow-glow);
+  &:hover:not(:disabled) {
+    filter: brightness(1.05) saturate(1.05);
+  }
+}
+@utility btn-secondary {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  &:hover:not(:disabled) {
+    border-color: rgb(14 26 19 / 0.25);
+  }
+}
+@utility btn-glass {
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  &:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.22);
+  }
+}
+
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+/* Small uppercase-free kicker above section titles */
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--green-deep);
+  &::before {
+    content: "";
+    width: 1.25rem;
+    height: 3px;
+    border-radius: 9999px;
+    background-image: var(--grad-brand);
+  }
+}
+
+/* Inputs share one look */
+@utility field {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0.75rem 1rem;
+  color: var(--ink);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  &::placeholder {
+    color: rgb(94 107 99 / 0.75);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 4px rgb(18 184 154 / 0.15);
   }
 }
 
@@ -63,5 +255,6 @@
   * {
     transition: none !important;
     scroll-behavior: auto !important;
+    animation: none !important;
   }
 }

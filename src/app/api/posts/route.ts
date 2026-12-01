@@ -4,8 +4,8 @@ import { getCurrentUser } from "@/lib/current-user";
 import { db } from "@/lib/db";
 import { createPost, listPosts } from "@/lib/services/posts";
 
-// GET /api/posts?cursor=&tour=<slug>&author=<userId>&limit=10
-// Public posts plus your own private ones, newest first.
+// GET /api/posts?cursor=&tour=<slug>&author=<userId>&feed=following&limit=10
+// Public posts plus your own private ones, newest first. feed=following: only people you follow.
 export const GET = api(async (req) => {
   const user = await getCurrentUser();
   const q = new URL(req.url).searchParams;
@@ -18,6 +18,7 @@ export const GET = api(async (req) => {
     limit: Number(q.get("limit")) || undefined,
     listingId: listing?.id,
     authorId: q.get("author") ?? undefined,
+    followingOnly: q.get("feed") === "following",
   });
   return NextResponse.json(page);
 });

@@ -1,5 +1,5 @@
-/** Shown while a server-rendered page loads its data. */
-export default function Loading() {
+/** Placeholder while a page loads its data (used by the loading.tsx files). */
+export function PageSkeleton() {
   return (
     <div role="status" aria-live="polite" className="animate-pulse pt-10">
       <span className="sr-only">Đang tải…</span>

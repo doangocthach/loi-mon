@@ -51,7 +51,6 @@ export function BookingForm({ departures, defaultContact }: Props) {
     }
   }
 
-  const input = "mt-1 w-full rounded-2xl border border-line bg-bg px-4 py-3 text-ink placeholder:text-muted/70 focus:border-green-deep";
 
   return (
     <form onSubmit={submit} className="mt-6">
@@ -64,9 +63,13 @@ export function BookingForm({ departures, defaultContact }: Props) {
             return (
               <label
                 key={d.id}
-                className={`flex items-center justify-between gap-2 rounded-2xl px-4 py-3 ${
-                  soldOut ? "cursor-not-allowed bg-surface" : active ? "cursor-pointer bg-green text-green-ink" : "cursor-pointer bg-surface hover:bg-green-soft"
-                } has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-green-deep`}
+                className={`flex items-center justify-between gap-2 rounded-xl border px-4 py-3 transition ${
+                  soldOut
+                    ? "cursor-not-allowed border-line bg-surface"
+                    : active
+                      ? "bg-grad-brand cursor-pointer border-transparent text-green-ink shadow-glow"
+                      : "cursor-pointer border-line bg-bg hover:border-teal"
+                } has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-teal`}
               >
                 <input
                   type="radio"
@@ -101,7 +104,7 @@ export function BookingForm({ departures, defaultContact }: Props) {
             onClick={() => setQuantity(Math.max(1, seats - 1))}
             disabled={seats <= 1}
             aria-label="Bớt một người"
-            className="grid h-10 w-10 place-items-center rounded-full border border-line disabled:opacity-40"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-bg shadow-xs disabled:opacity-40"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -113,7 +116,7 @@ export function BookingForm({ departures, defaultContact }: Props) {
             onClick={() => setQuantity(Math.min(maxSeats, seats + 1))}
             disabled={seats >= maxSeats}
             aria-label="Thêm một người"
-            className="grid h-10 w-10 place-items-center rounded-full border border-line disabled:opacity-40"
+            className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-bg shadow-xs disabled:opacity-40"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -130,7 +133,7 @@ export function BookingForm({ departures, defaultContact }: Props) {
             minLength={2}
             maxLength={80}
             autoComplete="name"
-            className={input}
+            className="field mt-1"
           />
         </label>
         <label className="block text-sm font-medium">
@@ -143,12 +146,12 @@ export function BookingForm({ departures, defaultContact }: Props) {
             inputMode="tel"
             autoComplete="tel"
             placeholder="0912 345 678"
-            className={input}
+            className="field mt-1"
           />
         </label>
       </div>
 
-      <dl className="mt-6 space-y-1.5 border-t border-line pt-4 text-sm">
+      <dl className="mt-6 space-y-1.5 rounded-xl bg-surface p-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">
             {seats} × {vnd(selected.price)}
@@ -157,7 +160,7 @@ export function BookingForm({ departures, defaultContact }: Props) {
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">Cọc giữ chỗ ({DEPOSIT_PERCENT}%)</dt>
-          <dd className="font-semibold">{vnd(deposit)}</dd>
+          <dd className="font-extrabold text-green-deep">{vnd(deposit)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-muted">Trả đơn vị tổ chức khi đi</dt>
@@ -166,7 +169,7 @@ export function BookingForm({ departures, defaultContact }: Props) {
       </dl>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-2xl bg-orange-soft px-4 py-3 text-sm text-orange-deep">
+        <p role="alert" className="mt-4 rounded-xl bg-orange-soft px-4 py-3 text-sm text-orange-deep">
           {error}
         </p>
       )}
@@ -174,7 +177,7 @@ export function BookingForm({ departures, defaultContact }: Props) {
       <button
         type="submit"
         disabled={busy}
-        className="mt-5 w-full rounded-full bg-green px-6 py-3.5 font-semibold text-green-ink hover:brightness-95 disabled:opacity-60"
+        className="btn btn-primary mt-5 w-full py-3.5"
       >
         {busy ? "Đang giữ chỗ…" : `Giữ chỗ, cọc ${vnd(deposit)}`}
       </button>

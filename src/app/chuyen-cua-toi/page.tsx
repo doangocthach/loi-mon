@@ -25,11 +25,12 @@ export default async function MyTripsPage({ searchParams }: { searchParams: SP }
 
   return (
     <div className="pt-10">
-      <h1 className="text-[clamp(2rem,5vw,3rem)]">Chuyến của tôi</h1>
+      <p className="eyebrow">Đặt chỗ của bạn</p>
+      <h1 className="mt-2 text-[clamp(2rem,5vw,3rem)]">Chuyến của tôi</h1>
 
       {fresh && fresh.status === "pending_deposit" && (
-        <div role="status" className="mt-6 flex gap-3 rounded-3xl bg-green-soft p-5 text-green-ink">
-          <CircleCheck className="mt-0.5 h-6 w-6 shrink-0 text-green-deep" aria-hidden="true" />
+        <div role="status" className="bg-grad-brand mt-6 flex gap-3 rounded-[1.25rem] p-5 text-green-ink shadow-glow">
+          <CircleCheck className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold">Đã giữ {fresh.quantity} chỗ cho {fresh.tour.title}.</p>
             <p className="mt-1 text-sm">
@@ -41,9 +42,9 @@ export default async function MyTripsPage({ searchParams }: { searchParams: SP }
       )}
 
       {bookings.length === 0 ? (
-        <div className="mt-8 rounded-3xl bg-surface p-8">
+        <div className="card mt-8 p-8">
           <p className="text-muted">Bạn chưa đặt chuyến nào.</p>
-          <Link href="/#tours" className="mt-4 inline-flex rounded-full bg-green px-6 py-3 font-semibold text-green-ink hover:brightness-95">
+          <Link href="/#tours" className="btn btn-primary mt-4">
             Xem tour sắp đi
           </Link>
         </div>

@@ -68,7 +68,7 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
               key={st ?? "all"}
               href={st ? `/admin?status=${st}` : "/admin"}
               aria-current={active ? "true" : undefined}
-              className={`rounded-full px-4 py-2 text-sm font-medium ${active ? "bg-green text-green-ink" : "bg-surface hover:bg-green-soft"}`}
+              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${active ? "bg-grad-brand text-green-ink shadow-glow" : "bg-bg shadow-xs ring-1 ring-line hover:ring-teal"}`}
             >
               {label} <span className={active ? "" : "text-muted"}>{n}</span>
             </Link>
@@ -77,11 +77,11 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
       </nav>
 
       {bookings.length === 0 ? (
-        <p className="mt-8 rounded-3xl bg-surface p-8 text-muted">Không có booking nào ở mục này.</p>
+        <p className="card mt-8 p-8 text-muted">Không có booking nào ở mục này.</p>
       ) : (
         <>
           {/* Wide screens: one row per booking */}
-          <div className="mt-6 hidden overflow-x-auto rounded-3xl border border-line md:block">
+          <div className="card mt-6 hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="bg-surface text-muted">
                 <tr>
@@ -130,7 +130,7 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
           {/* Phones: one card per booking */}
           <ul className="mt-6 space-y-3 md:hidden">
             {bookings.map((b) => (
-              <li key={b.id} className="rounded-3xl border border-line p-4">
+              <li key={b.id} className="card p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">{b.tour.title}</p>

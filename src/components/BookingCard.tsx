@@ -11,9 +11,9 @@ export function BookingCard({ booking: b, highlight = false }: { booking: Bookin
   return (
     <article
       id={b.code}
-      className={`flex flex-col gap-5 rounded-3xl border p-4 sm:flex-row sm:p-5 ${highlight ? "border-green-deep" : "border-line"}`}
+      className={`card flex flex-col gap-5 p-4 sm:flex-row sm:p-5 ${highlight ? "ring-2 ring-teal" : ""}`}
     >
-      <Link href={`/tour/${b.tour.slug}`} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-2xl bg-surface sm:w-44">
+      <Link href={`/tour/${b.tour.slug}`} className="relative aspect-[4/3] w-full shrink-0 overflow-hidden rounded-xl bg-surface sm:w-44">
         {b.tour.cover && <Image src={b.tour.cover.url} alt={b.tour.cover.alt} fill sizes="(min-width: 640px) 176px, 100vw" className="object-cover" />}
       </Link>
       <div className="min-w-0 flex-1">
@@ -51,7 +51,7 @@ export function BookingCard({ booking: b, highlight = false }: { booking: Bookin
         </dl>
 
         {b.status === "pending_deposit" && (
-          <p className="mt-4 rounded-2xl bg-orange-soft px-4 py-3 text-sm text-orange-ink">
+          <p className="mt-4 rounded-xl bg-orange-soft px-4 py-3 text-sm text-orange-ink">
             Chuyển cọc <b>{vnd(b.deposit)}</b>, ghi mã <b>{b.code}</b> trong nội dung chuyển khoản. Lối Mòn sẽ gọi số{" "}
             {b.contactPhone} để hướng dẫn và xác nhận khi nhận được cọc.
           </p>
@@ -65,10 +65,10 @@ export function BookingCard({ booking: b, highlight = false }: { booking: Bookin
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {b.status === "confirmed" && b.departed && (
             <Link
-              href={`/nhat-ky?tour=${b.tour.slug}#viet`}
-              className="rounded-full bg-green px-4 py-2 text-sm font-semibold text-green-ink hover:brightness-95"
+              href={`/kham-pha?tour=${b.tour.slug}#chia-se`}
+              className="btn btn-primary btn-sm"
             >
-              Viết nhật ký chuyến này
+              Chia sẻ chuyến đi này
             </Link>
           )}
           {b.canCancel && (

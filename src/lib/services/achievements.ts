@@ -121,7 +121,7 @@ export type AchievementView = {
   earnedAt: Date | null;
   verified: boolean;
   progress: { current: number; target: number } | null;
-  /** How the progress is counted, for display: "m", "km", "đỉnh", "nhật ký". */
+  /** How the progress is counted, for display: "m", "km", "đỉnh", "bài". */
   unit: string | null;
 };
 
@@ -151,7 +151,7 @@ export async function getProfile(userId: string) {
     const got = earnedBy.get(a.id);
     const r = a.rule;
     const unit =
-      r.kind === "cumulative" ? (r.metric === "distanceKm" ? "km" : "m") : r.kind === "collection" ? "đỉnh" : r.kind === "milestone" && r.event === "posts" ? "nhật ký" : null;
+      r.kind === "cumulative" ? (r.metric === "distanceKm" ? "km" : "m") : r.kind === "collection" ? "đỉnh" : r.kind === "milestone" && r.event === "posts" ? "bài" : null;
     return {
       code: a.code,
       name: a.name,

@@ -54,5 +54,5 @@ export function TrackMap({ line, label }: { line: LineString; label: string }) {
   }, [line]);
 
   // `isolate` keeps Leaflet's high z-index panes under the sticky site header.
-  return <div ref={ref} role="img" aria-label={label} className="relative isolate z-0 h-64 overflow-hidden rounded-3xl bg-surface sm:h-72" />;
+  return <div ref={ref} role="img" aria-label={label} className="relative isolate z-0 h-64 overflow-hidden rounded-2xl bg-surface sm:h-72" />;
 }

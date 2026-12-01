@@ -33,7 +33,7 @@ export function AdminLogin() {
           onChange={(e) => setKey(e.target.value)}
           required
           autoComplete="current-password"
-          className="mt-1 w-full rounded-2xl border border-line px-4 py-3"
+          className="field mt-1"
         />
       </label>
       {error && (
@@ -41,7 +41,7 @@ export function AdminLogin() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy} className="mt-4 rounded-full bg-green px-6 py-3 font-semibold text-green-ink disabled:opacity-60">
+      <button type="submit" disabled={busy} className="btn btn-primary mt-4">
         {busy ? "Đang kiểm tra…" : "Vào trang quản trị"}
       </button>
     </form>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ImagePlus, Route, X } from "lucide-react";
+import { ImagePlus, PenLine, Route, X } from "lucide-react";
 import { callApi } from "@/lib/client";
 import { preparePhoto, uploadFile } from "@/lib/upload-client";
 import { MAX_PHOTOS_PER_POST, MAX_POST_TEXT } from "@/lib/uploads";
@@ -93,10 +93,15 @@ export function PostComposer({ tours, defaultTour }: Props) {
   const busy = progress !== null;
 
   return (
-    <form onSubmit={submit} className="rounded-3xl border border-line p-4 sm:p-5">
-      <label htmlFor={`${ids}-text`} className="sr-only">
-        Nội dung nhật ký
-      </label>
+    <form onSubmit={submit} className="card p-4 sm:p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <span className="bg-grad-brand grid h-8 w-8 place-items-center rounded-lg text-green-ink">
+          <PenLine className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <label htmlFor={`${ids}-text`} className="font-bold">
+          Chia sẻ chuyến đi của bạn
+        </label>
+      </div>
       <textarea
         id={`${ids}-text`}
         value={text}
@@ -104,7 +109,7 @@ export function PostComposer({ tours, defaultTour }: Props) {
         maxLength={MAX_POST_TEXT}
         rows={3}
         placeholder="Chuyến đi thế nào? Đường, thời tiết, điều nên mang theo…"
-        className="w-full resize-y rounded-2xl bg-surface px-4 py-3 placeholder:text-muted"
+        className="field resize-y bg-surface"
       />
 
       {photos.length > 0 && (
@@ -137,7 +142,7 @@ export function PostComposer({ tours, defaultTour }: Props) {
       )}
 
       {gpx && (
-        <p className="mt-3 flex items-center gap-2 rounded-2xl bg-surface px-4 py-2 text-sm">
+        <p className="mt-3 flex items-center gap-2 rounded-xl bg-surface px-4 py-2 text-sm">
           <Route className="h-4 w-4 shrink-0 text-orange" aria-hidden="true" />
           <span className="min-w-0 truncate">{gpx.name}</span>
           <button
@@ -169,7 +174,7 @@ export function PostComposer({ tours, defaultTour }: Props) {
         />
         <label
           htmlFor={`${ids}-photos`}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-sm font-medium hover:bg-green-soft has-[:focus-visible]:outline-3 ${
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3.5 py-2 text-sm font-semibold hover:bg-orange-soft has-[:focus-visible]:outline-3 ${
             photos.length >= MAX_PHOTOS_PER_POST ? "pointer-events-none opacity-50" : ""
           }`}
         >
@@ -186,7 +191,7 @@ export function PostComposer({ tours, defaultTour }: Props) {
         />
         <label
           htmlFor={`${ids}-gpx`}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-surface px-3.5 py-2 text-sm font-medium hover:bg-green-soft"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3.5 py-2 text-sm font-semibold hover:bg-orange-soft has-[:focus-visible]:outline-3"
         >
           <Route className="h-4 w-4 text-orange" aria-hidden="true" />
           File GPX
@@ -199,7 +204,7 @@ export function PostComposer({ tours, defaultTour }: Props) {
           id={`${ids}-tour`}
           value={tour}
           onChange={(e) => setTour(e.target.value)}
-          className="max-w-full rounded-full border border-line bg-bg px-3.5 py-2 text-sm"
+          className="max-w-full rounded-xl border border-line bg-bg px-3.5 py-2 text-sm font-semibold"
         >
           <option value="">Không gắn tour</option>
           {tours.map((t) => (
@@ -210,14 +215,14 @@ export function PostComposer({ tours, defaultTour }: Props) {
         </select>
 
         <label className="inline-flex items-center gap-2 text-sm text-muted">
-          <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="h-4 w-4 accent-[var(--green-deep)]" />
+          <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} className="h-4 w-4 accent-[var(--teal)]" />
           Chỉ mình tôi xem
         </label>
 
         <button
           type="submit"
           disabled={busy}
-          className="ml-auto rounded-full bg-green px-5 py-2 font-semibold text-green-ink hover:brightness-95 disabled:opacity-60"
+          className="btn btn-primary ml-auto py-2"
         >
           {busy ? "Đang đăng…" : "Đăng"}
         </button>
@@ -226,12 +231,12 @@ export function PostComposer({ tours, defaultTour }: Props) {
       <div aria-live="polite">
         {progress && <p className="mt-3 text-sm text-muted">{progress}</p>}
         {error && (
-          <p role="alert" className="mt-3 rounded-2xl bg-orange-soft px-4 py-3 text-sm text-orange-deep">
+          <p role="alert" className="mt-3 rounded-xl bg-orange-soft px-4 py-3 text-sm text-orange-deep">
             {error}
           </p>
         )}
         {posted && !error && (
-          <p className="mt-3 rounded-2xl bg-green-soft px-4 py-3 text-sm text-green-ink">
+          <p className="mt-3 rounded-xl bg-green-soft px-4 py-3 text-sm text-green-ink">
             Đã đăng.
             {earned.length > 0 && (
               <>

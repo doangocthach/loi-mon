@@ -16,7 +16,8 @@ export type PostView = {
   /** ISO string, so the same shape works in server pages, client components and the JSON API. */
   createdAt: string;
   visibility: "public" | "private";
-  author: { id: string; name: string };
+  /** `following`: the viewer follows the author. */
+  author: { id: string; name: string; following: boolean };
   mine: boolean;
   photos: Photo[];
   track: {
@@ -36,7 +37,7 @@ export type PostView = {
 
 const include = (viewerId: string) =>
   ({
-    user: { select: { id: true, name: true } },
+    user: { select: { id: true, name: true, followers: { where: { followerId: viewerId }, select: { followerId: true } } } },
     photos: { orderBy: { order: "asc" } },
     track: true,
     listing: { select: { slug: true, title: true } },
@@ -59,7 +60,7 @@ function toView(p: PostRow, viewerId: string): PostView {
     text: p.text,
     createdAt: p.createdAt.toISOString(),
     visibility: p.visibility,
-    author: p.user,
+    author: { id: p.user.id, name: p.user.name, following: p.user.followers.length > 0 },
     mine: p.userId === viewerId,
     photos: p.photos.map(toPhoto),
     track: p.track && {
@@ -96,6 +97,10 @@ export async function listPosts(opts: {
   limit?: number;
   listingId?: string;
   authorId?: string;
+  /** Only posts by people the viewer follows ("Đang theo dõi"). */
+  followingOnly?: boolean;
+  /** Only posts that have at least one photo (for photo teasers). */
+  withPhotos?: boolean;
 }): Promise<{ posts: PostView[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 30);
   const after = decodeCursor(opts.cursor);
@@ -106,6 +111,8 @@ export async function listPosts(opts: {
         ...(after ? [after] : []),
         ...(opts.listingId ? [{ listingId: opts.listingId }] : []),
         ...(opts.authorId ? [{ userId: opts.authorId }] : []),
+        ...(opts.followingOnly ? [{ user: { followers: { some: { followerId: opts.viewerId } } } }] : []),
+        ...(opts.withPhotos ? [{ photos: { some: {} } }] : []),
       ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

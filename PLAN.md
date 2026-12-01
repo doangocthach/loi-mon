@@ -36,6 +36,11 @@ Decisions made during 3–6:
   booking confirm/cancel, so they can also be revoked. Rules are pure functions in
   `src/lib/achievement-rules.ts`. Single-post achievements are dated by the trip.
 - No comments in v1.
+- Social is one-way follow (`Follow` table), no friend requests. "Đang theo dõi" shows
+  posts by people you follow. The feed is called Khám phá, posts are "bài chia sẻ".
+- No `loading.tsx` at the app root: a root Suspense boundary makes pages stream before
+  `notFound()`/`redirect()` run, so they answered 200. Skeletons live on /kham-pha,
+  /ho-so and /chuyen-cua-toi only.
 - Tests: Vitest. Unit tests for pricing, validation, GPX maths and achievement rules;
   integration tests for bookings and verification on `TEST_DATABASE_URL` (name must end
   in `_test`; it is wiped).
@@ -55,14 +60,16 @@ types later (homestay, pit stop), but v1 UI only ships tours.
 
 ## Out of scope for v1
 Login, real payments, live GPS recording, homestay and pit stop UI, notifications,
-follow/friends. Use `getCurrentUser()` returning the seeded demo user everywhere, so
+friend requests, comments. (One-way follow is in.) Use `getCurrentUser()` returning the seeded demo user everywhere, so
 auth can be swapped in later without touching pages.
 
 ## Pages
 - `/` tour list: filter by difficulty, sort by price, altitude, distance
 - `/tour/[slug]`: details, elevation profile, itinerary, provider with verified
   badge, booking form with departures and slots left, posts for this tour
-- `/nhat-ky` feed: create post (text, photos, GPX upload, attach tour), like
+- `/kham-pha` Khám phá (was `/nhat-ky`, which redirects): create post (text, photos, GPX,
+  attach tour), like, tabs "Tất cả" / "Đang theo dõi", follow suggestions
+- `/u/[id]` someone's profile: follow button, followers, earned achievements, posts
 - `/ho-so` profile: achievements (earned and locked), stats, own posts
 - `/chuyen-cua-toi`: my bookings, cancel
 - `/admin`: list bookings, mark deposit received (confirms booking)
@@ -84,8 +91,18 @@ auth can be swapped in later without touching pages.
 - Run `npm run typecheck` and `npm run build` before reporting.
 
 ## Visual direction
-Modern and minimal: white background, bright green for primary actions and selected
-states (always with dark green text on it), orange for icons, markers and urgency
-badges. Real photos everywhere a place is described, never flat drawings. One font:
-Be Vietnam Pro. Tokens live in `src/app/globals.css`; reuse them, don't add new colors.
-Avoid all-caps labels.
+Sharp and soft at once, in the spirit of marketplace/travel apps like Fiverr and
+Traveloka (inspiration only; no copying their branding): crisp extra-bold type and
+12–20 px corners, with depth from gradients, glass (semi-transparent, blurred) panels
+on photos and layered shadows. Never flat or monotone.
+- Primary actions and selected states: green → teal gradient with dark green text and a
+  soft glow. Highlights (summits, seats left, likes): orange → amber gradient.
+- Dark "night" green gradient bands for contrast (hero panels, booking price header,
+  profile cover, footer), with blurred colour glows. Gradient text only on dark
+  backgrounds; on white use solid deep green (contrast).
+- White cards with layered shadows; hover lifts cards slightly.
+- Real photos everywhere a place is described, never flat drawings. One font:
+  Be Vietnam Pro (400–800). Avoid all-caps labels.
+- Tokens and shared classes (`card`, `glass`, `glass-dark`, `btn btn-primary|secondary|glass`,
+  `chip`, `eyebrow`, `field`, `bg-grad-*`, `text-grad-*`, `shadow-card|lift|glow|sun`) live
+  in `src/app/globals.css`; reuse them instead of one-off colours.
