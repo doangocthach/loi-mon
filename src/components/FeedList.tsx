@@ -6,7 +6,15 @@ import { callApi } from "@/lib/client";
 import type { PostView } from "@/lib/services/posts";
 
 /** The first page comes from the server; older pages load here, through the same API. */
-export function FeedList({ initial, nextCursor, empty }: { initial: PostView[]; nextCursor: string | null; empty: React.ReactNode }) {
+type Props = {
+  initial: PostView[];
+  nextCursor: string | null;
+  empty: React.ReactNode;
+  /** Extra filters for GET /api/posts, e.g. { author: userId }. */
+  filter?: Record<string, string>;
+};
+
+export function FeedList({ initial, nextCursor, empty, filter }: Props) {
   const [posts, setPosts] = useState(initial);
   const [cursor, setCursor] = useState(nextCursor);
   const [loading, setLoading] = useState(false);
@@ -23,7 +31,8 @@ export function FeedList({ initial, nextCursor, empty }: { initial: PostView[]; 
     setLoading(true);
     setError(null);
     try {
-      const page = await callApi<{ posts: PostView[]; nextCursor: string | null }>(`/api/posts?cursor=${encodeURIComponent(cursor)}`);
+      const q = new URLSearchParams({ ...filter, cursor });
+      const page = await callApi<{ posts: PostView[]; nextCursor: string | null }>(`/api/posts?${q}`);
       setPosts((p) => [...p, ...page.posts.filter((n) => !p.some((o) => o.id === n.id))]);
       setCursor(page.nextCursor);
     } catch (e) {

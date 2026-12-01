@@ -1,12 +1,12 @@
 // Sample data for local development. Wipes all tables first.
+// Run with the app's own Prisma client (src/lib/db.ts) so the achievement engine can run at the end.
 // Providers, licence numbers, prices and posts are fictional; photos are Unsplash samples.
 // Peak coordinates are approximate: verify them before summit detection goes live.
 import "dotenv/config";
-import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { db } from "../src/lib/db";
+import { depositFor } from "../src/lib/pricing";
+import { evaluateAchievements } from "../src/lib/services/achievements";
 import type { AchievementRule, Difficulty, TourAttributes } from "../src/lib/types";
-
-const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL! }) });
 
 // Deterministic pseudo-random helpers so every seed run produces the same shapes.
 function rng(seed: number) {
@@ -249,10 +249,11 @@ async function main() {
   for (const [i, post] of POSTS.entries()) {
     const peak = PEAKS.find((p) => p.slug === post.peak)!;
     const listing = await db.listing.findUniqueOrThrow({ where: { slug: post.peak }, include: { place: true } });
+    const createdAt = addDays(new Date(), -post.daysAgo);
     await db.post.create({
       data: {
         text: post.text,
-        createdAt: addDays(new Date(), -post.daysAgo),
+        createdAt,
         userId: post.user,
         listingId: listing.id,
         placeId: listing.placeId,
@@ -262,6 +263,7 @@ async function main() {
             distanceKm: post.km,
             elevationGain: post.gain,
             durationMin: post.min,
+            startedAt: new Date(createdAt.getTime() - 30 * 3600_000),
             summitReached: true,
             line: sampleLine(peak.lat, peak.lng, peak.seed + i),
           },
@@ -270,10 +272,72 @@ async function main() {
     });
   }
 
-  await db.achievement.createMany({ data: ACHIEVEMENTS.map((a, order) => ({ ...a, order })) });
+  await seedDemoTrip(firstDeparture);
 
-  const counts = await Promise.all([db.listing.count(), db.inventory.count(), db.post.count(), db.achievement.count()]);
-  console.log(`Seeded ${counts[0]} tours, ${counts[1]} departures, ${counts[2]} posts, ${counts[3]} achievements.`);
+  await db.achievement.createMany({ data: ACHIEVEMENTS.map((a, order) => ({ ...a, order })) });
+  for (const u of USERS) await evaluateAchievements(u.id);
+
+  const counts = await Promise.all([
+    db.listing.count(),
+    db.inventory.count(),
+    db.post.count(),
+    db.achievement.count(),
+    db.userAchievement.count({ where: { userId: "demo-user" } }),
+  ]);
+  console.log(
+    `Seeded ${counts[0]} tours, ${counts[1]} departures, ${counts[2]} posts, ${counts[3]} achievements` +
+      ` (demo user has ${counts[4]}).`,
+  );
+}
+
+/**
+ * One past Lảo Thẩn trip for the demo user: booked through Lối Mòn, deposit confirmed,
+ * and a journal post with a track. Gives the profile page a verified achievement to show.
+ */
+async function seedDemoTrip(firstDeparture: Date) {
+  const peak = PEAKS.find((p) => p.slug === "lao-than")!;
+  const listing = await db.listing.findUniqueOrThrow({ where: { slug: peak.slug } });
+  const date = addDays(firstDeparture, -28); // 3–4 weeks ago
+  const inventory = await db.inventory.create({
+    data: { listingId: listing.id, date, capacity: 12, booked: 10, price: peak.price },
+  });
+  const total = peak.price * 2;
+  const booking = await db.booking.create({
+    data: {
+      code: "LM-MAUDMD",
+      status: "confirmed",
+      contactName: "Người dùng thử",
+      contactPhone: "0900000000",
+      total,
+      deposit: depositFor(total),
+      createdAt: addDays(date, -12),
+      confirmedAt: addDays(date, -11),
+      userId: "demo-user",
+      items: { create: { inventoryId: inventory.id, quantity: 2, unitPrice: peak.price } },
+    },
+  });
+  await db.post.create({
+    data: {
+      text: "Đi Lảo Thẩn cùng em gái. Đêm ở lán lạnh hơn dự đoán, nhớ mang thêm áo lông. Sáng lên đỉnh trời quang, nhìn rõ cả dãy Hoàng Liên Sơn.",
+      createdAt: addDays(date, 3),
+      userId: "demo-user",
+      listingId: listing.id,
+      placeId: listing.placeId,
+      bookingId: booking.id,
+      photos: { create: [{ ...photoData("summitGroup"), order: 0 }].map(({ creditUrl: _, ...p }) => p) },
+      track: {
+        create: {
+          distanceKm: 16.1,
+          elevationGain: 785,
+          durationMin: 455,
+          // 05:30 Vietnam time on day two
+          startedAt: new Date(addDays(date, 1).getTime() - 90 * 60_000),
+          summitReached: true,
+          line: sampleLine(peak.lat, peak.lng, peak.seed + 99),
+        },
+      },
+    },
+  });
 }
 
 main()

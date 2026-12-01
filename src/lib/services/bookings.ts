@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { conflict, notFound } from "@/lib/errors";
 import { todayVN } from "@/lib/format";
 import { depositFor, MAX_SEATS_PER_BOOKING } from "@/lib/pricing";
+import { syncAchievements } from "@/lib/services/achievements";
 import { toPhoto, type Photo } from "@/lib/services/listings";
 import type { BookingStatusValue } from "@/lib/types";
 import { id, int, phoneVN, text } from "@/lib/validate";
@@ -155,6 +156,8 @@ export async function cancelBooking(userId: string, bookingId: string): Promise<
     }
     return tx.booking.findUniqueOrThrow({ where: { id: bookingId }, include: INCLUDE });
   });
+  // Posts tied to a confirmed booking lose their verified status with it.
+  if (row.confirmedAt) await syncAchievements(userId);
   return toView(row);
 }
 
@@ -172,6 +175,8 @@ export async function confirmDeposit(bookingId: string): Promise<BookingView> {
       row.status === "confirmed" ? "Booking này đã được xác nhận trước đó." : "Booking này đã hủy, không xác nhận được.",
     );
   }
+  // Posts already written about this trip now count as verified.
+  await syncAchievements(row.userId);
   return toView(row);
 }
 

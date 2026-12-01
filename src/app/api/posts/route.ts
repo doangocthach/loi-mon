@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/lib/current-user";
 import { db } from "@/lib/db";
 import { createPost, listPosts } from "@/lib/services/posts";
 
-// GET /api/posts?cursor=&tour=<slug>&limit=10: public posts (plus your private ones), newest first
+// GET /api/posts?cursor=&tour=<slug>&author=<userId>&limit=10
+// Public posts plus your own private ones, newest first.
 export const GET = api(async (req) => {
   const user = await getCurrentUser();
   const q = new URL(req.url).searchParams;
@@ -16,14 +17,16 @@ export const GET = api(async (req) => {
     cursor: q.get("cursor"),
     limit: Number(q.get("limit")) || undefined,
     listingId: listing?.id,
+    authorId: q.get("author") ?? undefined,
   });
   return NextResponse.json(page);
 });
 
 // POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, visibility }
 // Upload files first through POST /api/uploads; this only accepts URLs it issued.
+// Answers { post, achievements } where achievements lists the ones this post just earned.
 export const POST = api(async (req) => {
   const user = await getCurrentUser();
-  const post = await createPost(user.id, await readJson(req));
-  return NextResponse.json({ post }, { status: 201 });
+  const { post, achievements } = await createPost(user.id, await readJson(req));
+  return NextResponse.json({ post, achievements }, { status: 201 });
 });

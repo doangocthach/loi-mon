@@ -15,6 +15,7 @@ const NAV = [
   { href: "/#tours", label: "Tour" },
   { href: "/nhat-ky", label: "Nhật ký" },
   { href: "/chuyen-cua-toi", label: "Chuyến của tôi" },
+  { href: "/ho-so", label: "Hồ sơ" },
 ];
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

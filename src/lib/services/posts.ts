@@ -1,6 +1,8 @@
+import { isVerifiedPost } from "@/lib/achievement-rules";
 import { db } from "@/lib/db";
 import { badInput, notFound } from "@/lib/errors";
 import { todayVN } from "@/lib/format";
+import { syncAchievements, type EarnedAchievement } from "@/lib/services/achievements";
 import { toPhoto, type Photo } from "@/lib/services/listings";
 import { deleteUploads, readUploadText, verifyUpload } from "@/lib/storage";
 import { parseGpx, trackStats, type LineString } from "@/lib/tracks";
@@ -49,16 +51,6 @@ type PostRow = Prisma.PostGetPayload<{ include: ReturnType<typeof include> }>;
 function isLine(v: unknown): v is LineString {
   const l = v as LineString | null;
   return l?.type === "LineString" && Array.isArray(l.coordinates) && l.coordinates.length >= 2;
-}
-
-/** A post counts as verified when it is tied to a confirmed booking for a tour at the post's place. */
-export function isVerifiedPost(p: {
-  placeId: string | null;
-  booking: { status: string; items: { inventory: { listing: { placeId: string } } }[] } | null;
-}) {
-  return Boolean(
-    p.placeId && p.booking?.status === "confirmed" && p.booking.items.some((i) => i.inventory.listing.placeId === p.placeId),
-  );
 }
 
 function toView(p: PostRow, viewerId: string): PostView {
@@ -133,7 +125,11 @@ export async function getPost(viewerId: string, postId: string): Promise<PostVie
   return toView(p, viewerId);
 }
 
-export async function createPost(userId: string, input: Record<string, unknown>): Promise<PostView> {
+/** Saves the post, then re-evaluates achievements; `achievements` lists the ones it just earned. */
+export async function createPost(
+  userId: string,
+  input: Record<string, unknown>,
+): Promise<{ post: PostView; achievements: EarnedAchievement[] }> {
   const text = typeof input.text === "string" ? input.text.trim() : "";
   if (text.length > MAX_POST_TEXT) throw badInput(`Bài viết dài quá ${MAX_POST_TEXT} ký tự.`);
   const visibility = oneOf(input.visibility, ["public", "private"] as const, "public");
@@ -205,7 +201,8 @@ export async function createPost(userId: string, input: Record<string, unknown>)
     },
     select: { id: true },
   });
-  return getPost(userId, post.id);
+  const achievements = await syncAchievements(userId);
+  return { post: await getPost(userId, post.id), achievements };
 }
 
 export async function deletePost(userId: string, postId: string) {
@@ -215,6 +212,7 @@ export async function deletePost(userId: string, postId: string) {
   });
   if (!post || post.userId !== userId) throw notFound("Không tìm thấy bài này.");
   await db.post.delete({ where: { id: postId } });
+  await syncAchievements(userId);
   await deleteUploads([...post.photos.map((p) => p.url), ...(post.track?.gpxUrl ? [post.track.gpxUrl] : [])]);
 }
 

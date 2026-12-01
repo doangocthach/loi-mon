@@ -5,7 +5,7 @@
 - [x] 2. Tour list and tour page
 - [x] 3. Booking flow, my bookings, admin confirm
 - [x] 4. Posts with photos and GPX upload, feed, map
-- [ ] 5. Achievement engine and profile page
+- [x] 5. Achievement engine and profile page
 - [ ] 6. Responsive pass, empty and error states, basic tests for booking and achievement rules
 
 Decisions made during 1–2:
