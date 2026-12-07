@@ -522,7 +522,7 @@ export function ProgramBuilder({ programId, initial }: Props) {
           </div>
           <div className="relative mt-4">
             <p className="mb-1 text-[11px] font-bold opacity-75">Khối lượng từng tuần</p>
-            <LoadChart loads={stats.loads} tone={THEME_CHART[draft.theme]} height={56} />
+            <LoadChart loads={stats.loads} tone={THEME_CHART[draft.theme]} height={56} linked />
           </div>
         </div>
       </section>

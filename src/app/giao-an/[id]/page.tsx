@@ -98,7 +98,7 @@ export default async function ProgramPage({ params }: { params: Params }) {
               ))}
             </dl>
             <p className="mt-4 mb-1 text-[11px] font-bold opacity-75">Khối lượng từng tuần</p>
-            <LoadChart loads={p.stats.loads} tone={THEME_CHART[p.theme]} height={52} />
+            <LoadChart loads={p.stats.loads} tone={THEME_CHART[p.theme]} height={52} linked />
           </div>
         </div>
       </section>

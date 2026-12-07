@@ -99,33 +99,57 @@ export function WorkoutShape({ steps, height = 28, axis = false }: { steps: Step
   );
 }
 
-/** Weekly load as a bar chart; bars link to their week (#tuan-N). */
 const BAR = {
   brand: "bg-grad-brand opacity-80 group-hover:opacity-100",
   white: "bg-white/75 group-hover:bg-white",
   ink: "bg-night/55 group-hover:bg-night/80",
 };
 
-export function LoadChart({ loads, tone = "brand", height = 72, highlight }: { loads: number[]; tone?: keyof typeof BAR; height?: number; highlight?: number }) {
+/**
+ * Weekly load as a bar chart. With `linked`, each bar jumps to its week (#tuan-N) on pages
+ * that render the weeks; leave it off inside another link (ProgramCard) to avoid <a> in <a>.
+ */
+export function LoadChart({
+  loads,
+  tone = "brand",
+  height = 72,
+  highlight,
+  linked = false,
+}: {
+  loads: number[];
+  tone?: keyof typeof BAR;
+  height?: number;
+  highlight?: number;
+  linked?: boolean;
+}) {
   const onDark = tone === "white";
   const max = Math.max(1, ...loads);
-  return (
-    <div className="flex items-end gap-1.5" style={{ height: height + 18 }} role="img" aria-label={`Khối lượng ${loads.length} tuần`}>
+  const label = `Khối lượng ${loads.length} tuần`;
+  const bar = (l: number, i: number) => (
+    <>
+      <span
+        className={`w-full rounded-md transition-[height] duration-300 ${i === highlight ? "bg-grad-sun" : BAR[tone]}`}
+        style={{ height: Math.max(4, (l / max) * height) }}
+      />
+      <span className={`text-[10px] font-bold ${onDark ? "text-white/70" : tone === "ink" ? "text-current opacity-70" : "text-muted"}`}>T{i + 1}</span>
+    </>
+  );
+  const cell = "group flex min-w-0 flex-1 flex-col items-center gap-1";
+
+  return linked ? (
+    <nav className="flex items-end gap-1.5" style={{ height: height + 18 }} aria-label={`${label}, chọn để tới tuần`}>
       {loads.map((l, i) => (
-        <a
-          key={i}
-          href={`#tuan-${i + 1}`}
-          className="group flex min-w-0 flex-1 flex-col items-center gap-1"
-          aria-label={`Tuần ${i + 1}`}
-        >
-          <span
-            className={`w-full rounded-md transition-[height] duration-300 ${
-              i === highlight ? "bg-grad-sun" : BAR[tone]
-            }`}
-            style={{ height: Math.max(4, (l / max) * height) }}
-          />
-          <span className={`text-[10px] font-bold ${onDark ? "text-white/70" : tone === "ink" ? "text-current opacity-70" : "text-muted"}`}>T{i + 1}</span>
+        <a key={i} href={`#tuan-${i + 1}`} className={cell} aria-label={`Tuần ${i + 1}`}>
+          {bar(l, i)}
         </a>
+      ))}
+    </nav>
+  ) : (
+    <div className="flex items-end gap-1.5" style={{ height: height + 18 }} role="img" aria-label={label}>
+      {loads.map((l, i) => (
+        <span key={i} className={cell}>
+          {bar(l, i)}
+        </span>
       ))}
     </div>
   );
