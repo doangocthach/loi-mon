@@ -10,5 +10,10 @@ function createClient() {
   return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 }
 
-export const db = globalForPrisma.prisma ?? createClient();
+// In dev the client is kept on globalThis so hot reloads don't open a new pool each time.
+// After `prisma generate` the client is a new class; an instance of the old one would reject
+// new fields ("Unknown field ..."), so it is only reused while it is still the current class.
+const cached = globalForPrisma.prisma;
+export const db = cached instanceof PrismaClient ? cached : createClient();
+if (cached && cached !== db) void cached.$disconnect().catch(() => {});
 if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db;

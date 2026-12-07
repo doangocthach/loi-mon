@@ -14,14 +14,17 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi">
+    // Browser extensions add classes/attributes to <html> and <body> before React loads
+    // (e.g. "mdl-js"). This ignores mismatches on these two elements' own attributes only;
+    // their children are still checked.
+    <html lang="vi" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
       </head>
       {/* Bottom padding on phones keeps the last content clear of the tab bar. */}
-      <body className="min-h-dvh pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
+      <body className="min-h-dvh pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0" suppressHydrationWarning>
         <header className="glass sticky top-0 z-20 border-x-0 border-t-0 border-b-line/70">
           <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-5">
             <Logo />
