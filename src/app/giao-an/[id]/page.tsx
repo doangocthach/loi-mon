@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarRange, Clock, Lock, PenLine, Repeat } from "lucide-react";
+import { ArrowLeft, CalendarRange, Clock, Lock, PenLine, Repeat, Share2 } from "lucide-react";
 import { Avatar } from "@/components/Avatar";
 import { LoadChart, SessionIcon, THEME_BG, THEME_CHART, WorkoutShape } from "@/components/program/ProgramVisuals";
 import { getCurrentUser } from "@/lib/current-user";
@@ -151,10 +151,18 @@ export default async function ProgramPage({ params }: { params: Params }) {
           <p className="text-xs text-muted">Giá giáo án</p>
           <p className="text-3xl font-extrabold">{p.priceVnd ? vnd(p.priceVnd) : "Miễn phí"}</p>
           {p.mine ? (
-            <Link href={`/giao-an/${p.id}/sua`} className="btn btn-primary mt-4 w-full">
-              <PenLine className="h-4 w-4" aria-hidden="true" />
-              Sửa giáo án
-            </Link>
+            <div className="mt-4 space-y-2">
+              <Link href={`/giao-an/${p.id}/sua`} className="btn btn-primary w-full">
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                Sửa giáo án
+              </Link>
+              {p.published && (
+                <Link href={`/kham-pha?giao-an=${p.id}#chia-se`} className="btn btn-secondary w-full">
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  Chia sẻ lên Khám phá
+                </Link>
+              )}
+            </div>
           ) : (
             <button type="button" disabled className="btn btn-primary mt-4 w-full">
               Bắt đầu tập

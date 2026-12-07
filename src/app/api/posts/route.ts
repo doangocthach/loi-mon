@@ -4,8 +4,9 @@ import { getCurrentUser } from "@/lib/current-user";
 import { db } from "@/lib/db";
 import { createPost, listPosts } from "@/lib/services/posts";
 
-// GET /api/posts?cursor=&tour=<slug>&author=<userId>&feed=following&limit=10
-// Public posts plus your own private ones, newest first. feed=following: only people you follow.
+// GET /api/posts?cursor=&tour=<slug>&author=<userId>&feed=following|programs&limit=10
+// Public posts plus your own private ones, newest first. feed=following: only people you follow;
+// feed=programs: only posts with a published training program attached.
 export const GET = api(async (req) => {
   const user = await getCurrentUser();
   const q = new URL(req.url).searchParams;
@@ -19,11 +20,13 @@ export const GET = api(async (req) => {
     listingId: listing?.id,
     authorId: q.get("author") ?? undefined,
     followingOnly: q.get("feed") === "following",
+    withProgram: q.get("feed") === "programs",
   });
   return NextResponse.json(page);
 });
 
-// POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, visibility }
+// POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, program, visibility }
+// program: id of one of your published programs.
 // Upload files first through POST /api/uploads; this only accepts URLs it issued.
 // Answers { post, achievements } where achievements lists the ones this post just earned.
 export const POST = api(async (req) => {

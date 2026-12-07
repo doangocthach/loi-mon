@@ -7,6 +7,7 @@ import { Avatar } from "@/components/Avatar";
 import { FollowButton } from "@/components/FollowButton";
 import { LikeButton } from "@/components/LikeButton";
 import { TrackMap } from "@/components/TrackMap";
+import { AttachedProgramCard } from "@/components/program/AttachedProgramCard";
 import { durationMin, km, num, relativeDay } from "@/lib/format";
 import type { PostView } from "@/lib/services/posts";
 
@@ -93,6 +94,7 @@ export function PostCard({ post: p, showTour = true }: { post: PostView; showTou
 
       {p.text && <p className="mt-3 whitespace-pre-line">{p.text}</p>}
       <Photos photos={p.photos} />
+      {p.program && <AttachedProgramCard program={p.program} />}
 
       {p.track && (
         <div className="mt-4">

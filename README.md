@@ -84,8 +84,9 @@ Journal
 - `POST /api/uploads { kind: "photo"|"gpx", contentType, size }` → `{ ticket }`, then send the file
   as the ticket says (`vercel-blob`: `put()` from `@vercel/blob/client` with `ticket.token`;
   `local`: `PUT ticket.uploadUrl`)
-- `GET /api/posts?cursor=&tour=:slug&author=:userId&feed=following&limit=10` → `{ posts, nextCursor }`
-- `POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, visibility }` → 201 `{ post, achievements }`
+- `GET /api/posts?cursor=&tour=:slug&author=:userId&feed=following|programs&limit=10` → `{ posts, nextCursor }`
+- `POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, program, visibility }` → 201 `{ post, achievements }`
+  (`program`: id of one of your own published programs)
 - `GET /api/posts/:id`, `DELETE /api/posts/:id`
 - `PUT /api/posts/:id/like`, `DELETE /api/posts/:id/like`
 

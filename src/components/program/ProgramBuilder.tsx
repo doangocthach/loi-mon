@@ -20,7 +20,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, Globe, Lock, Plus, Trash, Undo2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, Globe, Lock, Plus, Share2, Trash, Undo2, X } from "lucide-react";
 import { LoadChart, SessionCardBody, SessionIcon, THEME_BG, THEME_CHART } from "@/components/program/ProgramVisuals";
 import { SessionEditor } from "@/components/program/SessionEditor";
 import { callApi } from "@/lib/client";
@@ -393,6 +393,12 @@ export function ProgramBuilder({ programId, initial }: Props) {
             <Link href={`/giao-an/${id}`} className="btn btn-secondary btn-sm">
               <Eye className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Xem trước</span>
+            </Link>
+          )}
+          {id && published && (
+            <Link href={`/kham-pha?giao-an=${id}#chia-se`} className="btn btn-secondary btn-sm" title="Chia sẻ lên Khám phá">
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Chia sẻ</span>
             </Link>
           )}
           {!id && (

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { ImagePlus, PenLine, Route, X } from "lucide-react";
+import { ClipboardList, ImagePlus, PenLine, Route, X } from "lucide-react";
+import { THEME_BG } from "@/components/program/ProgramVisuals";
+import type { Theme } from "@/lib/programs";
 import { callApi } from "@/lib/client";
 import { preparePhoto, uploadFile } from "@/lib/upload-client";
 import { MAX_PHOTOS_PER_POST, MAX_POST_TEXT } from "@/lib/uploads";
@@ -14,9 +16,12 @@ export type EarnedAchievement = { code: string; name: string };
 type Props = {
   tours: { slug: string; title: string }[];
   defaultTour?: string;
+  /** The author's published programs, which they can attach to the post. */
+  programs?: { id: string; title: string; theme: Theme }[];
+  defaultProgram?: string;
 };
 
-export function PostComposer({ tours, defaultTour }: Props) {
+export function PostComposer({ tours, defaultTour, programs = [], defaultProgram }: Props) {
   const router = useRouter();
   const ids = useId();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -25,6 +30,8 @@ export function PostComposer({ tours, defaultTour }: Props) {
   const [photos, setPhotos] = useState<Picked[]>([]);
   const [gpx, setGpx] = useState<File | null>(null);
   const [tour, setTour] = useState(tours.some((t) => t.slug === defaultTour) ? defaultTour! : "");
+  const [program, setProgram] = useState(programs.some((p) => p.id === defaultProgram) ? defaultProgram! : "");
+  const attached = programs.find((p) => p.id === program);
   const [isPrivate, setIsPrivate] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,8 +65,8 @@ export function PostComposer({ tours, defaultTour }: Props) {
     setError(null);
     setEarned([]);
     setPosted(false);
-    if (!text.trim() && photos.length === 0 && !gpx) {
-      setError("Viết vài dòng, thêm ảnh hoặc file GPX.");
+    if (!text.trim() && photos.length === 0 && !gpx && !program) {
+      setError("Viết vài dòng, thêm ảnh, file GPX hoặc gắn giáo án.");
       return;
     }
     try {
@@ -75,10 +82,11 @@ export function PostComposer({ tours, defaultTour }: Props) {
       }
       setProgress(gpx ? "Đang tính quãng đường và độ cao…" : "Đang đăng…");
       const res = await callApi<{ achievements?: EarnedAchievement[] }>("/api/posts", {
-        body: { text, photos: uploaded, gpxUrl, tour: tour || undefined, visibility: isPrivate ? "private" : "public" },
+        body: { text, photos: uploaded, gpxUrl, tour: tour || undefined, program: program || undefined, visibility: isPrivate ? "private" : "public" },
       });
       photos.forEach((p) => removePhoto(p.key));
       setText("");
+      setProgram("");
       setGpx(null);
       if (gpxInput.current) gpxInput.current.value = "";
       setEarned(res.achievements ?? []);
@@ -108,7 +116,7 @@ export function PostComposer({ tours, defaultTour }: Props) {
         onChange={(e) => setText(e.target.value)}
         maxLength={MAX_POST_TEXT}
         rows={3}
-        placeholder="Chuyến đi thế nào? Đường, thời tiết, điều nên mang theo…"
+        placeholder={attached ? "Giới thiệu giáo án: dành cho ai, tập xong làm được gì?" : "Chuyến đi thế nào? Đường, thời tiết, điều nên mang theo…"}
         className="field resize-y bg-surface"
       />
 
@@ -139,6 +147,19 @@ export function PostComposer({ tours, defaultTour }: Props) {
             </li>
           ))}
         </ul>
+      )}
+
+      {attached && (
+        <p className={`mt-3 flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm ${THEME_BG[attached.theme]}`}>
+          <ClipboardList className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">
+            <span className="opacity-75">Giáo án: </span>
+            <b>{attached.title}</b>
+          </span>
+          <button type="button" onClick={() => setProgram("")} aria-label="Bỏ giáo án đã gắn" className="ml-auto grid h-6 w-6 shrink-0 place-items-center rounded-md hover:bg-white/20">
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </p>
       )}
 
       {gpx && (
@@ -196,6 +217,25 @@ export function PostComposer({ tours, defaultTour }: Props) {
           <Route className="h-4 w-4 text-orange" aria-hidden="true" />
           File GPX
         </label>
+
+        {programs.length > 0 && (
+          <label className="relative inline-flex items-center">
+            <span className="sr-only">Gắn giáo án của bạn</span>
+            <ClipboardList className="pointer-events-none absolute left-3 h-4 w-4 text-orange" aria-hidden="true" />
+            <select
+              value={program}
+              onChange={(e) => setProgram(e.target.value)}
+              className="max-w-[15rem] appearance-none truncate rounded-xl bg-surface py-2 pr-3.5 pl-9 text-sm font-semibold hover:bg-orange-soft"
+            >
+              <option value="">Gắn giáo án</option>
+              {programs.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <label className="sr-only" htmlFor={`${ids}-tour`}>
           Tour đã đi

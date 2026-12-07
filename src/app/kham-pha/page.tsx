@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Compass, Flag, Users } from "lucide-react";
+import { ClipboardList, Compass, Flag, Users } from "lucide-react";
 import { FeedList } from "@/components/FeedList";
 import { PostComposer } from "@/components/PostComposer";
 import { UserSuggestions } from "@/components/UserSuggestions";
 import { getCurrentUser } from "@/lib/current-user";
 import { listTourOptions } from "@/lib/services/listings";
 import { listPosts } from "@/lib/services/posts";
+import { listPrograms } from "@/lib/services/programs";
 import { suggestUsers } from "@/lib/services/users";
 
 export const dynamic = "force-dynamic";
@@ -20,18 +21,23 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const TABS = [
   { key: "tat-ca", label: "Tất cả", icon: Compass },
   { key: "dang-theo-doi", label: "Đang theo dõi", icon: Users },
+  { key: "giao-an", label: "Giáo án", icon: ClipboardList },
 ] as const;
+type TabKey = (typeof TABS)[number]["key"];
 
 export default async function DiscoverPage({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
-  const tab = sp.tab === "dang-theo-doi" ? "dang-theo-doi" : "tat-ca";
+  const tab: TabKey = TABS.some((t) => t.key === sp.tab) ? (sp.tab as TabKey) : "tat-ca";
   const followingOnly = tab === "dang-theo-doi";
+  const withProgram = tab === "giao-an";
   const user = await getCurrentUser();
-  const [feed, tours, suggestions] = await Promise.all([
-    listPosts({ viewerId: user.id, followingOnly }),
+  const [feed, tours, suggestions, mine] = await Promise.all([
+    listPosts({ viewerId: user.id, followingOnly, withProgram }),
     listTourOptions(),
     suggestUsers(user.id),
+    listPrograms(user.id, { mine: true }),
   ]);
+  const attachable = mine.filter((p) => p.published).map((p) => ({ id: p.id, title: p.title, theme: p.theme }));
 
   return (
     <div className="pt-5">
@@ -47,7 +53,7 @@ export default async function DiscoverPage({ searchParams }: { searchParams: SP 
             <span className="text-grad-glow">Khám phá</span> những con đường vừa được đi
           </h1>
           <p className="mt-3 max-w-[48ch] text-white/75 sm:text-lg">
-            Ảnh, đường đi GPS và kinh nghiệm thật từ những người vừa xuống núi. Theo dõi người bạn thích để không bỏ lỡ chuyến nào.
+            Ảnh, đường đi GPS, giáo án và kinh nghiệm thật từ những người vừa xuống núi. Theo dõi người bạn thích để không bỏ lỡ chuyến nào.
           </p>
           <nav aria-label="Chọn nguồn bài" className="glass-dark mt-7 inline-flex rounded-xl p-1">
             {TABS.map(({ key, label, icon: Icon }) => {
@@ -74,15 +80,20 @@ export default async function DiscoverPage({ searchParams }: { searchParams: SP 
       <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
           <section id="chia-se" aria-label="Chia sẻ chuyến đi">
-            <PostComposer tours={tours} defaultTour={typeof sp.tour === "string" ? sp.tour : undefined} />
+            <PostComposer
+              tours={tours}
+              defaultTour={typeof sp.tour === "string" ? sp.tour : undefined}
+              programs={attachable}
+              defaultProgram={typeof sp["giao-an"] === "string" ? sp["giao-an"] : undefined}
+            />
           </section>
 
-          <section aria-label={followingOnly ? "Bài của người bạn theo dõi" : "Bài mới"}>
+          <section aria-label={followingOnly ? "Bài của người bạn theo dõi" : withProgram ? "Bài kèm giáo án" : "Bài mới"}>
             <FeedList
               key={tab}
               initial={feed.posts}
               nextCursor={feed.nextCursor}
-              filter={followingOnly ? { feed: "following" } : undefined}
+              filter={followingOnly ? { feed: "following" } : withProgram ? { feed: "programs" } : undefined}
               empty={
                 followingOnly ? (
                   <div className="card p-8">
@@ -91,6 +102,14 @@ export default async function DiscoverPage({ searchParams }: { searchParams: SP 
                     <div className="mt-5 lg:hidden">
                       <UserSuggestions users={suggestions} />
                     </div>
+                  </div>
+                ) : withProgram ? (
+                  <div className="card p-8">
+                    <p className="font-bold">Chưa có bài nào kèm giáo án.</p>
+                    <p className="mt-1 text-muted">Soạn giáo án bằng kéo thả, xuất bản, rồi gắn vào bài chia sẻ để mọi người thấy.</p>
+                    <Link href="/giao-an/tao" className="btn btn-primary mt-4">
+                      Tạo giáo án
+                    </Link>
                   </div>
                 ) : (
                   <p className="card p-8 text-muted">Chưa có bài nào. Hãy là người đầu tiên chia sẻ chuyến đi.</p>

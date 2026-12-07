@@ -7,8 +7,22 @@ import { toPhoto, type Photo } from "@/lib/services/listings";
 import { deleteUploads, readUploadText, verifyUpload } from "@/lib/storage";
 import { parseGpx, trackStats, type LineString } from "@/lib/tracks";
 import { MAX_PHOTOS_PER_POST, MAX_POST_TEXT } from "@/lib/uploads";
+import { parseStructure, programStats, SPORTS, THEMES, type Sport, type Theme } from "@/lib/programs";
 import { oneOf, optionalId } from "@/lib/validate";
 import type { Prisma } from "@/generated/prisma/client";
+
+export type AttachedProgram = {
+  id: string;
+  title: string;
+  sport: Sport;
+  level: 1 | 2 | 3;
+  priceVnd: number;
+  theme: Theme;
+  published: boolean;
+  weeks: number;
+  perWeek: number;
+  loads: number[];
+};
 
 export type PostView = {
   id: string;
@@ -28,6 +42,8 @@ export type PostView = {
     line: LineString | null;
   } | null;
   tour: { slug: string; title: string } | null;
+  /** Training program the author attached; hidden from others once it is unpublished. */
+  program: AttachedProgram | null;
   place: { name: string; altitude: number } | null;
   /** Linked to a confirmed booking for a tour at the same place. */
   verified: boolean;
@@ -41,6 +57,9 @@ const include = (viewerId: string) =>
     photos: { orderBy: { order: "asc" } },
     track: true,
     listing: { select: { slug: true, title: true } },
+    program: {
+      select: { id: true, title: true, sport: true, level: true, priceVnd: true, theme: true, published: true, creatorId: true, structure: true },
+    },
     place: { select: { name: true, altitude: true } },
     booking: { select: { status: true, items: { select: { inventory: { select: { listing: { select: { placeId: true } } } } } } } },
     likes: { where: { userId: viewerId }, select: { userId: true } },
@@ -52,6 +71,28 @@ type PostRow = Prisma.PostGetPayload<{ include: ReturnType<typeof include> }>;
 function isLine(v: unknown): v is LineString {
   const l = v as LineString | null;
   return l?.type === "LineString" && Array.isArray(l.coordinates) && l.coordinates.length >= 2;
+}
+
+function attached(pr: PostRow["program"], viewerId: string): AttachedProgram | null {
+  if (!pr || !(pr.published || pr.creatorId === viewerId)) return null;
+  let stats = { weeks: 0, perWeek: 0, loads: [] as number[] };
+  try {
+    stats = programStats(parseStructure(pr.structure));
+  } catch {
+    /* keep zeros: a broken structure shouldn't break the feed */
+  }
+  return {
+    id: pr.id,
+    title: pr.title,
+    sport: SPORTS.includes(pr.sport as Sport) ? (pr.sport as Sport) : "other",
+    level: (pr.level === 2 || pr.level === 3 ? pr.level : 1) as 1 | 2 | 3,
+    priceVnd: pr.priceVnd,
+    theme: THEMES.includes(pr.theme as Theme) ? (pr.theme as Theme) : "brand",
+    published: pr.published,
+    weeks: stats.weeks,
+    perWeek: stats.perWeek,
+    loads: stats.loads,
+  };
 }
 
 function toView(p: PostRow, viewerId: string): PostView {
@@ -71,6 +112,7 @@ function toView(p: PostRow, viewerId: string): PostView {
       line: isLine(p.track.line) ? p.track.line : null,
     },
     tour: p.listing,
+    program: attached(p.program, viewerId),
     place: p.place,
     verified: isVerifiedPost(p),
     likes: p._count.likes,
@@ -101,6 +143,8 @@ export async function listPosts(opts: {
   followingOnly?: boolean;
   /** Only posts that have at least one photo (for photo teasers). */
   withPhotos?: boolean;
+  /** Only posts with a published program attached ("Giáo án" tab). */
+  withProgram?: boolean;
 }): Promise<{ posts: PostView[]; nextCursor: string | null }> {
   const limit = Math.min(Math.max(opts.limit ?? 10, 1), 30);
   const after = decodeCursor(opts.cursor);
@@ -113,6 +157,7 @@ export async function listPosts(opts: {
         ...(opts.authorId ? [{ userId: opts.authorId }] : []),
         ...(opts.followingOnly ? [{ user: { followers: { some: { followerId: opts.viewerId } } } }] : []),
         ...(opts.withPhotos ? [{ photos: { some: {} } }] : []),
+        ...(opts.withProgram ? [{ program: { is: { published: true } } }] : []),
       ],
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
@@ -154,7 +199,13 @@ export async function createPost(
     }),
   );
   const gpxUrl = input.gpxUrl ? await verifyUpload(userId, input.gpxUrl, "gpx") : null;
-  if (!text && photos.length === 0 && !gpxUrl) throw badInput("Viết vài dòng, thêm ảnh hoặc file GPX.");
+  // Trainers attach their own published programs; a draft would show nothing to readers.
+  const programId = optionalId(input.program, "giáo án");
+  const program = programId
+    ? await db.program.findFirst({ where: { id: programId, creatorId: userId, published: true }, select: { id: true } })
+    : null;
+  if (programId && !program) throw badInput("Chỉ gắn được giáo án đã xuất bản của bạn.");
+  if (!text && photos.length === 0 && !gpxUrl && !program) throw badInput("Viết vài dòng, thêm ảnh, file GPX hoặc gắn giáo án.");
 
   const tourSlug = optionalId(input.tour, "tour");
   const listing = tourSlug
@@ -203,6 +254,7 @@ export async function createPost(
       listingId: listing?.id ?? null,
       placeId,
       bookingId: booking?.id ?? null,
+      programId: program?.id ?? null,
       photos: { create: photos },
       ...(track ? { track: { create: track } } : {}),
     },

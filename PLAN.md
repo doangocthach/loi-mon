@@ -46,6 +46,9 @@ Decisions made during 3–6:
   Visuals: a session's "shape" (bar width = time, height = zone) and a weekly load chart
   (minutes × zone). Builder: @dnd-kit (mouse, long-press touch, keyboard with Space), undo,
   autosave after the first save. Payments and "start this program" are not built yet.
+- Trainers attach their own published program to a Khám phá post (`Post.programId`,
+  set null if the program is deleted; hidden from others while unpublished). Khám phá has
+  a "Giáo án" tab; program pages and the builder link to a composer with it preselected.
 - No `loading.tsx` at the app root: a root Suspense boundary makes pages stream before
   `notFound()`/`redirect()` run, so they answered 200. Skeletons live on /kham-pha,
   /ho-so and /chuyen-cua-toi only.

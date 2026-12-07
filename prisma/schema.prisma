@@ -49,6 +49,7 @@ model Program {
   published Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  posts     Post[]
 
   @@index([creatorId, updatedAt])
   @@index([published, updatedAt])
@@ -216,6 +217,9 @@ model Post {
   listing      Listing?          @relation(fields: [listingId], references: [id])
   bookingId    String?
   booking      Booking?          @relation(fields: [bookingId], references: [id])
+  /// A training program the author attached (their own, published). Kept if unpublished; cleared if deleted.
+  programId    String?
+  program      Program?          @relation(fields: [programId], references: [id], onDelete: SetNull)
   photos       PostPhoto[]
   track        Track?
   likes        Like[]
@@ -224,6 +228,7 @@ model Post {
   @@index([createdAt])
   @@index([listingId, createdAt])
   @@index([userId, createdAt])
+  @@index([programId])
 }
 
 model PostPhoto {
