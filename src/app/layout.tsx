@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Logo />
             <div className="ml-auto flex items-center gap-4">
               <TopNav />
-              <Link href="/kham-pha#chia-se" className="btn btn-primary btn-sm hidden md:inline-flex">
+              <Link href="/kham-pha#chia-se" className="btn btn-primary btn-sm hidden lg:inline-flex">
                 <PenLine className="h-4 w-4" aria-hidden="true" />
                 Chia sẻ chuyến đi
               </Link>

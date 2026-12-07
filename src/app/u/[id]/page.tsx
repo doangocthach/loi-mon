@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { db } from "@/lib/db";
 import { getProfile } from "@/lib/services/achievements";
 import { listPosts } from "@/lib/services/posts";
+import { listPrograms } from "@/lib/services/programs";
 import { getPublicProfile } from "@/lib/services/users";
 
 export const dynamic = "force-dynamic";
@@ -23,10 +24,11 @@ export default async function UserPage({ params }: { params: Params }) {
   if (id === me.id) redirect("/ho-so");
   if (!(await db.user.findUnique({ where: { id }, select: { id: true } }))) notFound();
 
-  const [profile, { stats, achievements }, posts] = await Promise.all([
+  const [profile, { stats, achievements }, posts, programs] = await Promise.all([
     getPublicProfile(me.id, id),
     getProfile(id),
     listPosts({ viewerId: me.id, authorId: id }),
+    listPrograms(me.id, { creatorId: id }),
   ]);
   return (
     <ProfileView
@@ -35,6 +37,7 @@ export default async function UserPage({ params }: { params: Params }) {
       achievements={achievements.filter((a) => a.earnedAt)}
       totalAchievements={achievements.length}
       posts={posts}
+      programs={programs}
     />
   );
 }

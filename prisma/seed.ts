@@ -6,6 +6,7 @@ import "dotenv/config";
 import { db } from "../src/lib/db";
 import { depositFor } from "../src/lib/pricing";
 import { evaluateAchievements } from "../src/lib/services/achievements";
+import { seedPrograms } from "./seed-programs";
 import type { AchievementRule, Difficulty, TourAttributes } from "../src/lib/types";
 
 // Deterministic pseudo-random helpers so every seed run produces the same shapes.
@@ -207,6 +208,7 @@ async function main() {
   // Wipe in dependency order.
   await db.userAchievement.deleteMany();
   await db.follow.deleteMany();
+  await db.program.deleteMany();
   await db.listingPhoto.deleteMany();
   await db.like.deleteMany();
   await db.track.deleteMany();
@@ -294,6 +296,7 @@ async function main() {
   }
 
   await seedDemoTrip(firstDeparture);
+  await seedPrograms();
 
   await db.achievement.createMany({ data: ACHIEVEMENTS.map((a, order) => ({ ...a, order })) });
   for (const u of USERS) await evaluateAchievements(u.id);

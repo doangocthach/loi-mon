@@ -51,6 +51,9 @@ src/lib/services/*            business logic, shared by pages and API
   bookings.ts                 reserve, cancel, confirm deposit
   posts.ts                    shared posts (Khám phá), feed, likes
   users.ts                    profiles, follows, suggestions
+  programs.ts                 training programs (giáo án)
+src/lib/programs.ts           program shapes, session catalogue, validation, load maths (pure)
+src/components/program/*      drag-and-drop builder, session editor, program visuals
   achievements.ts             evaluate and store achievements, profile data
 src/lib/achievement-rules.ts  rule evaluation (pure)
 src/lib/tracks.ts             GPX parsing and track maths (pure)
@@ -85,6 +88,12 @@ Journal
 - `POST /api/posts { text, photos: [{ url, alt }], gpxUrl, tour, visibility }` → 201 `{ post, achievements }`
 - `GET /api/posts/:id`, `DELETE /api/posts/:id`
 - `PUT /api/posts/:id/like`, `DELETE /api/posts/:id/like`
+
+Programs (giáo án)
+- `GET /api/programs?mine=1&creator=:userId` → `{ programs }` (summaries)
+- `POST /api/programs { title, summary, sport, level, priceVnd, theme, structure, published? }` → 201 `{ program }`
+- `GET /api/programs/:id` (published, or your own draft), `PUT /api/programs/:id`, `DELETE /api/programs/:id`
+- `structure`: `ProgramStructure` in `src/lib/programs.ts`
 
 Profile and follows
 - `GET /api/me` → `{ user, stats }`

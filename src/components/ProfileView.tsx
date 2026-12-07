@@ -4,9 +4,11 @@ import { AchievementIcon } from "@/components/AchievementIcon";
 import { Avatar } from "@/components/Avatar";
 import { FeedList } from "@/components/FeedList";
 import { FollowButton } from "@/components/FollowButton";
+import { ProgramCard } from "@/components/program/ProgramCard";
 import { km, num } from "@/lib/format";
 import { GROUP_LABEL, type AchievementView, type ProfileStats } from "@/lib/services/achievements";
 import type { PostView } from "@/lib/services/posts";
+import type { ProgramSummary } from "@/lib/services/programs";
 import type { PublicProfile } from "@/lib/services/users";
 
 const fmtDay = (d: Date) => d.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
@@ -71,9 +73,11 @@ type Props = {
   achievements: AchievementView[];
   totalAchievements: number;
   posts: { posts: PostView[]; nextCursor: string | null };
+  /** Programs to show: published ones for others, all of your own (drafts included) for you. */
+  programs: ProgramSummary[];
 };
 
-export function ProfileView({ profile: u, stats, achievements, totalAchievements, posts }: Props) {
+export function ProfileView({ profile: u, stats, achievements, totalAchievements, posts, programs }: Props) {
   const earned = achievements.filter((a) => a.earnedAt).length;
   const groups = (Object.keys(GROUP_LABEL) as AchievementView["group"][])
     .map((g) => ({
@@ -144,6 +148,32 @@ export function ProfileView({ profile: u, stats, achievements, totalAchievements
           </div>
         ))}
       </dl>
+
+      {(programs.length > 0 || u.isMe) && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="eyebrow">{programs.length} giáo án</p>
+              <h2 className="mt-2 text-2xl">{u.isMe ? "Giáo án của tôi" : `Giáo án của ${u.name}`}</h2>
+            </div>
+            {u.isMe && (
+              <Link href="/giao-an/tao" className="btn btn-secondary btn-sm">
+                <PenLine className="h-4 w-4" aria-hidden="true" />
+                Tạo giáo án
+              </Link>
+            )}
+          </div>
+          {programs.length === 0 ? (
+            <p className="card mt-6 p-6 text-muted">Soạn giáo án bằng kéo thả rồi gửi link cho học viên.</p>
+          ) : (
+            <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {programs.map((p) => (
+                <ProgramCard key={p.id} program={p} href={u.isMe ? `/giao-an/${p.id}/sua` : undefined} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="mt-12">
         <div className="flex flex-wrap items-end justify-between gap-3">

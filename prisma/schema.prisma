@@ -26,6 +26,32 @@ model User {
   following    Follow[]          @relation("follower")
   /// People who follow this user
   followers    Follow[]          @relation("followed")
+  programs     Program[]
+}
+
+/// A training program ("giáo án") built in the drag-and-drop editor and sold by its creator.
+model Program {
+  id        String   @id @default(cuid())
+  creatorId String
+  creator   User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  title     String
+  summary   String   @default("")
+  /// Sport in src/lib/programs.ts (running, trail, trekking, strength, other)
+  sport     String
+  /// 1 easy, 2 moderate, 3 hard
+  level     Int      @default(1)
+  /// 0 = free
+  priceVnd  Int      @default(0)
+  /// Cover gradient: brand, sun or night
+  theme     String   @default("brand")
+  /// Weeks → days → sessions → steps; shape is ProgramStructure in src/lib/programs.ts
+  structure Json
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([creatorId, updatedAt])
+  @@index([published, updatedAt])
 }
 
 /// One-way follow (no friend requests): followerId sees followedId's posts in "Đang theo dõi".

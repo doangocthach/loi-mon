@@ -38,6 +38,14 @@ Decisions made during 3–6:
 - No comments in v1.
 - Social is one-way follow (`Follow` table), no friend requests. "Đang theo dõi" shows
   posts by people you follow. The feed is called Khám phá, posts are "bài chia sẻ".
+- Training programs ("giáo án") are built in the app, not uploaded as sheets. A program is
+  weeks × 7 days × up to 3 sessions; a session is a typed block (easy, long, interval, hill,
+  hike, strength, mobility, rest) made of steps (warm-up, steady, interval reps, cool-down),
+  each with minutes and an intensity zone 1–5. The whole tree is one JSON column
+  (`Program.structure`), validated by `parseStructure` in `src/lib/programs.ts`.
+  Visuals: a session's "shape" (bar width = time, height = zone) and a weekly load chart
+  (minutes × zone). Builder: @dnd-kit (mouse, long-press touch, keyboard with Space), undo,
+  autosave after the first save. Payments and "start this program" are not built yet.
 - No `loading.tsx` at the app root: a root Suspense boundary makes pages stream before
   `notFound()`/`redirect()` run, so they answered 200. Skeletons live on /kham-pha,
   /ho-so and /chuyen-cua-toi only.
@@ -69,7 +77,9 @@ auth can be swapped in later without touching pages.
   badge, booking form with departures and slots left, posts for this tour
 - `/kham-pha` Khám phá (was `/nhat-ky`, which redirects): create post (text, photos, GPX,
   attach tour), like, tabs "Tất cả" / "Đang theo dõi", follow suggestions
-- `/u/[id]` someone's profile: follow button, followers, earned achievements, posts
+- `/u/[id]` someone's profile: follow button, followers, earned achievements, programs, posts
+- `/giao-an` training programs; `/giao-an/tao` drag-and-drop builder (blank or from a
+  template), `/giao-an/[id]/sua` edit (owner only), `/giao-an/[id]` public view
 - `/ho-so` profile: achievements (earned and locked), stats, own posts
 - `/chuyen-cua-toi`: my bookings, cancel
 - `/admin`: list bookings, mark deposit received (confirms booking)
